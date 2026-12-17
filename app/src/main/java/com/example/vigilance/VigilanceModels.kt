@@ -17,7 +17,8 @@ data class VigilancePublication(
 data class VigilanceFeed(
     val checkedAt: Long,
     val sourceStatus: String,
-    val publications: List<VigilancePublication>
+    val publications: List<VigilancePublication>,
+    val sources: Map<String, String> = emptyMap()
 )
 
 /** A textual hit is only a possible mention, never a confirmed medication alert. */

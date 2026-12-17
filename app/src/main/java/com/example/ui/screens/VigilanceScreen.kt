@@ -61,12 +61,14 @@ fun VigilanceScreen(medications: List<Medication>, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Surveillance", style = MaterialTheme.typography.titleMedium)
+                    Text(if (store.centralized) "Collecte centralisée" else "Mode test : flux publics directs, sans compte Firebase de veille.")
+                    feed?.sources?.forEach { (name, status) -> Text("$name : " + when (status) { "ok" -> "actualisé"; "archive" -> "archive historique"; else -> "indisponible" }, style = MaterialTheme.typography.bodySmall) }
                     Text(when {
                         !store.configured -> "Service central non configuré dans cette version."
-                        error || feed?.sourceStatus == "error" -> "Collecte indisponible : les informations précédentes peuvent être périmées."
+                        error || feed?.sourceStatus == "error" -> "Collecte partielle ou indisponible : les informations précédentes peuvent être périmées."
                         feed == null || feed?.sourceStatus == "not_checked" -> "Aucune collecte réussie à ce jour."
                         System.currentTimeMillis() - (feed?.checkedAt ?: 0L) > 24 * 60 * 60 * 1000L -> "Les données peuvent être périmées."
-                        else -> "Flux de publications disponible."
+                        else -> "Flux de publications disponible. La couverture n'est pas exhaustive."
                     })
                     feed?.let { Text("Dernière vérification du flux : " + DateFormat.getDateTimeInstance().format(Date(it.checkedAt))) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -87,6 +89,7 @@ fun VigilanceScreen(medications: List<Medication>, onBack: () -> Unit) {
         item {
             Text("Sources de référence", style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = { uriHandler.openUri("https://www.prescrire.org/portals/0/Pdf/Bilan/Pour_mieux-soigner_des_medicaments_a_ecarter__bilan_2026.pdf") }) { Text("Prescrire — bilan 2026 (archive)") }
+            TextButton(onClick = { uriHandler.openUri("https://base-donnees-publique.medicaments.gouv.fr/") }) { Text("BDPM — rechercher une spécialité officielle") }
             TextButton(onClick = { uriHandler.openUri("https://ansm.sante.fr/") }) { Text("ANSM — informations officielles") }
             TextButton(onClick = { uriHandler.openUri("https://www.ema.europa.eu/en/news-events/rss-feeds") }) { Text("EMA — publications officielles") }
             Text("Un avis indépendant n'est pas une décision de retrait. Ne modifiez pas un traitement sans avis médical ou pharmaceutique.", style = MaterialTheme.typography.bodySmall)

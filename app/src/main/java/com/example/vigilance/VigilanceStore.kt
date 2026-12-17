@@ -12,7 +12,8 @@ import java.util.concurrent.TimeUnit
 class VigilanceStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("vigilance_public_feed", Context.MODE_PRIVATE)
 
-    val configured: Boolean get() = BuildConfig.VIGILANCE_FEED_URL.isNotBlank()
+    val configured: Boolean get() = true
+    val centralized: Boolean get() = BuildConfig.VIGILANCE_FEED_URL.isNotBlank()
     var enabled: Boolean
         get() = prefs.getBoolean("enabled", false)
         set(value) { prefs.edit { putBoolean("enabled", value) } }
@@ -26,7 +27,11 @@ class VigilanceStore(context: Context) {
     }
 
     fun refresh(): VigilanceFeed {
-        check(configured)
+        if (!centralized) {
+            val result = DirectVigilanceSources.refresh(client, cached())
+            prefs.edit { putString("feed", encode(result)) }
+            return result
+        }
         val endpoint = URI(BuildConfig.VIGILANCE_FEED_URL)
         require(endpoint.scheme == "https" && endpoint.host != null && endpoint.userInfo == null)
         client.newCall(Request.Builder().url(endpoint.toString()).build()).execute().use { response ->
@@ -46,6 +51,21 @@ class VigilanceStore(context: Context) {
         private val client = OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false)
             .callTimeout(30, TimeUnit.SECONDS).build()
+
+        fun encode(feed: VigilanceFeed): String = JSONObject().apply {
+            put("schemaVersion", 1)
+            put("checkedAt", feed.checkedAt)
+            put("sourceStatus", feed.sourceStatus)
+            put("sources", JSONObject(feed.sources))
+            put("publications", org.json.JSONArray(feed.publications.map { item ->
+                JSONObject().apply {
+                    put("id", item.id); put("title", item.title); put("url", item.url)
+                    put("source", item.source); put("publishedAt", item.publishedAt ?: JSONObject.NULL)
+                    put("category", item.category); put("scope", item.scope)
+                    put("medicationNames", org.json.JSONArray(item.medicationNames))
+                }
+            }))
+        }.toString()
 
         fun decode(raw: String): VigilanceFeed {
             val root = JSONObject(raw)
@@ -80,7 +100,7 @@ class VigilanceStore(context: Context) {
                     scope = item.optString("scope").take(1000)
                 )
             }
-            return VigilanceFeed(checkedAt, status, data.distinctBy { it.id })
+            return VigilanceFeed(checkedAt, status, data.distinctBy { it.id }, root.optJSONObject("sources")?.let { obj -> obj.keys().asSequence().associateWith { obj.getString(it) } }.orEmpty())
         }
     }
 }

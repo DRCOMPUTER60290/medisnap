@@ -26,15 +26,15 @@ class VigilanceWorker(context: Context, params: WorkerParameters) : CoroutineWor
         try {
             val known = store.lastObservedIds()
             val feed = store.refresh()
-            if (feed.sourceStatus != "ok") return@withContext Result.retry()
+            if (feed.sourceStatus == "error" && feed.sources.values.none { it == "ok" }) return@withContext Result.retry()
             if (known != null && store.enabled) {
                 val meds = AppDatabase.getDatabase(applicationContext).medicationDao().getAllActiveList()
                 if (feed.publications.any { article ->
-                    article.id !in known && meds.any { VigilanceMatcher.possibleMention(it.name, article) }
+                    article.id !in known && article.category != "INDEPENDENT_REVIEW" && meds.any { VigilanceMatcher.possibleMention(it.name, article) }
                 }) notifyPossibleMention()
             }
             store.markObserved(feed.publications.map { it.id }.toSet())
-            Result.success()
+            if (feed.sourceStatus == "error") Result.retry() else Result.success()
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
