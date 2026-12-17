@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "edition": 2026,
-  "revision": 1,
+  "revision": 2,
   "published": "2025-12",
   "sourceUrl": "https://www.prescrire.org/portals/0/Pdf/Bilan/Pour_mieux-soigner_des_medicaments_a_ecarter__bilan_2026.pdf",
   "frCount": 89,
@@ -44,10 +44,10 @@
         11
       ],
       "fr": false,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Neurologie",
-      "reason": ""
+      "reason": "Complications graves liées à la perfusion et infections"
     },
     {
       "name": "Aliskirène",
@@ -353,10 +353,10 @@
         10
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Gastro-entérologie",
-      "reason": ""
+      "reason": "Complications cardiaques graves et morts subites"
     },
     {
       "name": "Donépézil",
@@ -367,10 +367,10 @@
         11
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Neurologie",
-      "reason": ""
+      "reason": "Troubles cardiaques et vomissements parfois graves"
     },
     {
       "name": "Dronédarone",
@@ -395,10 +395,10 @@
         10
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Gastro-entérologie",
-      "reason": ""
+      "reason": "Complications cardiaques graves et morts subites"
     },
     {
       "name": "Duloxétine",
@@ -511,7 +511,7 @@
       "reason": ""
     },
     {
-      "name": "Fézolinéant",
+      "name": "Fézolinétant",
       "brands": [
         "Veoza"
       ],
@@ -534,10 +534,10 @@
         6
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "Uniquement oral 1 mg et application locale ; pas les comprimés à 5 mg",
       "group": "Dermatologie / allergologie",
-      "reason": ""
+      "reason": "Dépressions, idées suicidaires et cancers du sein"
     },
     {
       "name": "Flunarizine",
@@ -562,10 +562,10 @@
         11
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Neurologie",
-      "reason": ""
+      "reason": "Troubles cardiaques et vomissements parfois graves"
     },
     {
       "name": "Géfapixant",
@@ -774,10 +774,10 @@
         10
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Gastro-entérologie",
-      "reason": ""
+      "reason": "Complications cardiaques graves et morts subites"
     },
     {
       "name": "Mifamurtide",
@@ -828,13 +828,13 @@
         "Izilox"
       ],
       "pages": [
-        10
+        11
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Infectiologie",
-      "reason": ""
+      "reason": "Atteintes cutanées, hépatiques et cardiaques sévères"
     },
     {
       "name": "Naftidrofuryl",
@@ -871,10 +871,10 @@
         11
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Neurologie",
-      "reason": ""
+      "reason": "Infections opportunistes parfois mortelles"
     },
     {
       "name": "Nicorandil",
@@ -1201,10 +1201,10 @@
         11
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Neurologie",
-      "reason": ""
+      "reason": "Troubles cardiaques et vomissements parfois graves"
     },
     {
       "name": "Roflumilast",
@@ -1331,10 +1331,10 @@
         11
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Neurologie",
-      "reason": ""
+      "reason": "Atteintes hépatiques et infections parfois graves"
     },
     {
       "name": "Thiocolchicoside",
@@ -1373,10 +1373,10 @@
         10
       ],
       "fr": true,
-      "severity": "adverse_review",
+      "severity": "serious_documented",
       "scope": "",
       "group": "Gynécologie / endocrinologie",
-      "reason": ""
+      "reason": "Complications cardiovasculaires et cancers"
     },
     {
       "name": "Tolcapone",
