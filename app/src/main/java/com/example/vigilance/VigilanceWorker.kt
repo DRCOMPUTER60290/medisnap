@@ -25,6 +25,7 @@ class VigilanceWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (!store.configured || !store.enabled) return@withContext Result.success()
         try {
             val known = store.lastObservedIds()
+            PrescrireCatalog(applicationContext).refresh()
             val feed = store.refresh()
             if (feed.sourceStatus == "error" && feed.sources.values.none { it == "ok" }) return@withContext Result.retry()
             if (known != null && store.enabled) {

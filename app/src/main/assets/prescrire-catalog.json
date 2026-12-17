@@ -1,0 +1,1533 @@
+{
+  "schemaVersion": 1,
+  "edition": 2026,
+  "revision": 1,
+  "published": "2025-12",
+  "sourceUrl": "https://www.prescrire.org/portals/0/Pdf/Bilan/Pour_mieux-soigner_des_medicaments_a_ecarter__bilan_2026.pdf",
+  "frCount": 89,
+  "totalCount": 108,
+  "entries": [
+    {
+      "name": "Acéclofénac",
+      "brands": [
+        "Cartrex"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie orale",
+      "group": "Douleur / rhumatologie",
+      "reason": "Complications cardiovasculaires"
+    },
+    {
+      "name": "Agomélatine",
+      "brands": [
+        "Valdoxan"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": "Atteintes du foie et réactions cutanées graves"
+    },
+    {
+      "name": "Alemtuzumab",
+      "brands": [
+        "Lemtrada"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Aliskirène",
+      "brands": [
+        "Rasilez"
+      ],
+      "pages": [
+        5
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": "Complications cardiovasculaires chez des patients diabétiques"
+    },
+    {
+      "name": "Alogliptine",
+      "brands": [
+        "Vipidia",
+        "Vipdomet"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": "Réactions allergiques graves et pancréatites"
+    },
+    {
+      "name": "Alpha-amylase",
+      "brands": [
+        "Maxilase"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": "Réactions allergiques parfois graves"
+    },
+    {
+      "name": "Ambroxol",
+      "brands": [
+        "Muxol"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Andexanet alfa",
+      "brands": [
+        "Ondexxya"
+      ],
+      "pages": [
+        5
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": "Complications thromboemboliques graves"
+    },
+    {
+      "name": "Bézafibrate",
+      "brands": [
+        "Befizal"
+      ],
+      "pages": [
+        5
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Bromhexine",
+      "brands": [
+        "Bisolvon"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Bupropione",
+      "brands": [
+        "Zyban"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Sevrage tabagique",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Bupropione + naltrexone",
+      "brands": [
+        "Mysimba"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "Association uniquement",
+      "group": "Diabète / nutrition",
+      "reason": ""
+    },
+    {
+      "name": "Capsaïcine",
+      "brands": [
+        "Qutenza"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Patchs",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Célécoxib",
+      "brands": [
+        "Celebrex"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": "Complications cardiovasculaires"
+    },
+    {
+      "name": "Chondroïtine",
+      "brands": [
+        "Chondrosulf"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": "Réactions allergiques parfois graves"
+    },
+    {
+      "name": "Ciprofibrate",
+      "brands": [
+        "Lipanor"
+      ],
+      "pages": [
+        5
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Citalopram",
+      "brands": [
+        "Seropram"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Colchicine + poudre d'opium + tiémonium",
+      "brands": [
+        "Colchimax"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Association uniquement",
+      "group": "Douleur / rhumatologie",
+      "reason": "Masquage de signes de surdosage grave"
+    },
+    {
+      "name": "Dapoxétine",
+      "brands": [
+        "Priligy"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Défibrotide",
+      "brands": [
+        "Defitelio"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Hémorragies graves"
+    },
+    {
+      "name": "Dénosumab",
+      "brands": [
+        "Prolia"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "60 mg ; pas Xgeva 120 mg",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Diacéréine",
+      "brands": [
+        "Art 50"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": "Hémorragies digestives et atteintes du foie"
+    },
+    {
+      "name": "Diclofénac",
+      "brands": [
+        "Voltarène"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie orale uniquement",
+      "group": "Douleur / rhumatologie",
+      "reason": "Complications cardiovasculaires"
+    },
+    {
+      "name": "Diosmectite",
+      "brands": [
+        "Smecta"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Dompéridone",
+      "brands": [
+        "Motilium"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Donépézil",
+      "brands": [
+        "Aricept"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Dronédarone",
+      "brands": [
+        "Multaq"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Dropéridol",
+      "brands": [
+        "Droleptan"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Duloxétine",
+      "brands": [
+        "Cymbalta"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Éphédrine",
+      "brands": [],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Escitalopram",
+      "brands": [
+        "Seroplex"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Eskétamine",
+      "brands": [
+        "Spravato"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Pulvérisation nasale",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Étifoxine",
+      "brands": [
+        "Stresam"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": "Réactions d'hypersensibilité sévères"
+    },
+    {
+      "name": "Étoricoxib",
+      "brands": [
+        "Arcoxia"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": "Complications cardiovasculaires"
+    },
+    {
+      "name": "Fenfluramine",
+      "brands": [
+        "Fintepla"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Fénofibrate",
+      "brands": [
+        "Lipanthyl"
+      ],
+      "pages": [
+        5
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Fézolinéant",
+      "brands": [
+        "Veoza"
+      ],
+      "pages": [
+        5,
+        10
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Gynécologie / endocrinologie",
+      "reason": "Atteintes hépatiques"
+    },
+    {
+      "name": "Finastéride",
+      "brands": [
+        "Fincrezo"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Uniquement oral 1 mg et application locale ; pas les comprimés à 5 mg",
+      "group": "Dermatologie / allergologie",
+      "reason": ""
+    },
+    {
+      "name": "Flunarizine",
+      "brands": [
+        "Sibelium"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Galantamine",
+      "brands": [
+        "Reminyl"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Géfapixant",
+      "brands": [
+        "Lyfnua"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Ginkgo biloba",
+      "brands": [
+        "Tanakan"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Troubles cognitifs des patients âgés",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Glucosamine",
+      "brands": [
+        "Flexea"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": "Réactions allergiques et atteintes rénales"
+    },
+    {
+      "name": "Hydrotalcite",
+      "brands": [
+        "Rennieliquo"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Ivabradine",
+      "brands": [
+        "Procoralan"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Kaolin",
+      "brands": [
+        "Gastropax"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Kétoprofène",
+      "brands": [
+        "Ketum"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Gel uniquement",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Linagliptine",
+      "brands": [
+        "Trajenta",
+        "Jentadueto"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": "Réactions allergiques graves et pancréatites"
+    },
+    {
+      "name": "Mannitol",
+      "brands": [
+        "Bronchitol"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "Inhalé",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Méloxicam",
+      "brands": [
+        "Mobic"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie générale",
+      "group": "Douleur / rhumatologie",
+      "reason": "Atteintes digestives et cutanées sévères"
+    },
+    {
+      "name": "Mémantine",
+      "brands": [
+        "Ebixa"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Méphénésine",
+      "brands": [
+        "Décontractyl"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "Formes orales et pommade",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Méquitazine",
+      "brands": [
+        "Primalan"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Dermatologie / allergologie",
+      "reason": "Troubles du rythme cardiaque"
+    },
+    {
+      "name": "Méthocarbamol",
+      "brands": [
+        "Lumirelax"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Métopimazine",
+      "brands": [
+        "Vogalène",
+        "Vogalib"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Mifamurtide",
+      "brands": [
+        "Mepact"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Réactions allergiques sévères"
+    },
+    {
+      "name": "Milnacipran",
+      "brands": [
+        "Ixel"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Montmorillonite beidellitique",
+      "brands": [
+        "Bedelix",
+        "Gelox"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Moxifloxacine",
+      "brands": [
+        "Izilox"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Infectiologie",
+      "reason": ""
+    },
+    {
+      "name": "Naftidrofuryl",
+      "brands": [
+        "Naftilux"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Naphazoline",
+      "brands": [],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Natalizumab",
+      "brands": [
+        "Tysabri"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Nicorandil",
+      "brands": [
+        "Ikorel",
+        "Adancor"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Nintédanib",
+      "brands": [
+        "Ofev",
+        "Vargatef"
+      ],
+      "pages": [
+        4,
+        13
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Vargatef non commercialisé en France dans le bilan",
+      "group": "Cancérologie / hématologie",
+      "reason": "Atteintes du foie et complications vasculaires"
+    },
+    {
+      "name": "Olmésartan",
+      "brands": [
+        "Alteis",
+        "Olmetec",
+        "Alteisduo",
+        "Coolmetec",
+        "Axeler",
+        "Sevikar"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Orlistat",
+      "brands": [
+        "Xenical"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": ""
+    },
+    {
+      "name": "Oxétorone",
+      "brands": [
+        "Nocertone"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Oxomémazine",
+      "brands": [
+        "Toplexil"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Oxymétazoline",
+      "brands": [],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Panobinostat",
+      "brands": [
+        "Farydak"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Atteintes graves de fonctions vitales"
+    },
+    {
+      "name": "Parécoxib",
+      "brands": [
+        "Dynastat"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": "Complications cardiovasculaires"
+    },
+    {
+      "name": "Pentosane polysulfate",
+      "brands": [
+        "Elmiron"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie orale",
+      "group": "Urologie",
+      "reason": "Atteinte de la rétine"
+    },
+    {
+      "name": "Pentoxyvérine",
+      "brands": [
+        "Pentoxyvérine Clarix"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": "Troubles du rythme et réactions allergiques sévères"
+    },
+    {
+      "name": "Phényléphrine",
+      "brands": [],
+      "pages": [
+        13
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Pimécrolimus",
+      "brands": [
+        "Elidel"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "Voie cutanée",
+      "group": "Dermatologie / allergologie",
+      "reason": "Risque de cancers cutanés et lymphomes"
+    },
+    {
+      "name": "Pioglitazone",
+      "brands": [
+        "Actos"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": false,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": "Insuffisance cardiaque et risque de cancer vésical"
+    },
+    {
+      "name": "Piroxicam",
+      "brands": [
+        "Feldène"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie générale",
+      "group": "Douleur / rhumatologie",
+      "reason": "Atteintes digestives et cutanées sévères"
+    },
+    {
+      "name": "Prométhazine",
+      "brands": [
+        "Phénergan"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Injectable uniquement",
+      "group": "Dermatologie / allergologie",
+      "reason": "Lésions tissulaires sévères en cas d'injection accidentelle"
+    },
+    {
+      "name": "Protéines d'arachide",
+      "brands": [
+        "Palforzia"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Poudre orale de désensibilisation",
+      "group": "Dermatologie / allergologie",
+      "reason": "Réactions allergiques nécessitant parfois de l'adrénaline"
+    },
+    {
+      "name": "Prucalopride",
+      "brands": [
+        "Resolor"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Pseudoéphédrine",
+      "brands": [
+        "Actifed Rhume",
+        "Dolirhume",
+        "Humex Rhume",
+        "Rhinadvil Rhume"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Quinine",
+      "brands": [
+        "Hexaquine",
+        "Okimus"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Crampes ; pas le paludisme",
+      "group": "Douleur / rhumatologie",
+      "reason": "Réactions allergiques, hématologiques et cardiaques graves"
+    },
+    {
+      "name": "Ranolazine",
+      "brands": [
+        "Ranexa"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Réboxétine",
+      "brands": [
+        "Edronax"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Rivastigmine",
+      "brands": [
+        "Exelon"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Roflumilast",
+      "brands": [
+        "Daxas"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Romosozumab",
+      "brands": [
+        "Evenity"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Roxadustat",
+      "brands": [
+        "Evrenzo"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Thromboses, infections graves et atteintes hépatiques"
+    },
+    {
+      "name": "Saxagliptine",
+      "brands": [
+        "Onglyza",
+        "Komboglyze"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": "Réactions allergiques graves et pancréatites"
+    },
+    {
+      "name": "Sitagliptine",
+      "brands": [
+        "Januvia",
+        "Xelevia",
+        "Janumet",
+        "Velmetia"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": "Réactions allergiques graves et pancréatites"
+    },
+    {
+      "name": "Tacrolimus",
+      "brands": [
+        "Protopic"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie cutanée uniquement ; pas les formes orales ou injectables",
+      "group": "Dermatologie / allergologie",
+      "reason": "Risque de cancers cutanés et lymphomes"
+    },
+    {
+      "name": "Teinture d'opium",
+      "brands": [
+        "Dropizal"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Ténoxicam",
+      "brands": [
+        "Tilcotil"
+      ],
+      "pages": [
+        8
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "Voie générale",
+      "group": "Douleur / rhumatologie",
+      "reason": "Atteintes digestives et cutanées sévères"
+    },
+    {
+      "name": "Tériflunomide",
+      "brands": [
+        "Aubagio"
+      ],
+      "pages": [
+        11
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": ""
+    },
+    {
+      "name": "Thiocolchicoside",
+      "brands": [
+        "Miorel"
+      ],
+      "pages": [
+        9
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Douleur / rhumatologie",
+      "reason": ""
+    },
+    {
+      "name": "Tianeptine",
+      "brands": [
+        "Stablon"
+      ],
+      "pages": [
+        14
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": "Atteintes cutanées et hépatiques parfois graves"
+    },
+    {
+      "name": "Tibolone",
+      "brands": [
+        "Livial"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Gynécologie / endocrinologie",
+      "reason": ""
+    },
+    {
+      "name": "Tolcapone",
+      "brands": [
+        "Tasmar"
+      ],
+      "pages": [
+        12
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Neurologie",
+      "reason": "Atteintes hépatiques parfois mortelles"
+    },
+    {
+      "name": "Trabectédine",
+      "brands": [
+        "Yondelis"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Toxicité hématologique et hépatique sévère"
+    },
+    {
+      "name": "Trimétazidine",
+      "brands": [
+        "Vastarel"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Trinitrate de glycéryle",
+      "brands": [
+        "Rectogésic"
+      ],
+      "pages": [
+        10
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Pommade à 0,4 %",
+      "group": "Gastro-entérologie",
+      "reason": ""
+    },
+    {
+      "name": "Tuaminoheptane",
+      "brands": [],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    },
+    {
+      "name": "Vandétanib",
+      "brands": [
+        "Caprelsa"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Complications cardiaques et pulmonaires graves"
+    },
+    {
+      "name": "Venlafaxine",
+      "brands": [
+        "Effexor LP"
+      ],
+      "pages": [
+        13
+      ],
+      "fr": true,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Psychiatrie / dépendances",
+      "reason": ""
+    },
+    {
+      "name": "Vernakalant",
+      "brands": [
+        "Brinavess"
+      ],
+      "pages": [
+        6
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "",
+      "group": "Cardiologie",
+      "reason": ""
+    },
+    {
+      "name": "Vildagliptine",
+      "brands": [
+        "Galvus",
+        "Eucreas"
+      ],
+      "pages": [
+        7
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Diabète / nutrition",
+      "reason": "Réactions allergiques graves et pancréatites"
+    },
+    {
+      "name": "Vinflunine",
+      "brands": [
+        "Javlor"
+      ],
+      "pages": [
+        4
+      ],
+      "fr": true,
+      "severity": "serious_documented",
+      "scope": "",
+      "group": "Cancérologie / hématologie",
+      "reason": "Infections et complications cardiovasculaires graves"
+    },
+    {
+      "name": "Xylométazoline",
+      "brands": [],
+      "pages": [
+        13
+      ],
+      "fr": false,
+      "severity": "adverse_review",
+      "scope": "Décongestionnant oral ou nasal",
+      "group": "Pneumologie / ORL",
+      "reason": ""
+    }
+  ]
+}

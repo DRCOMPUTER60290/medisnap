@@ -24,4 +24,12 @@ class VigilanceMatcherTest {
         assertEquals("12345678", BdpmReference.find(data,"3400012345678").single().cis)
         assertTrue(BdpmReference.find(data,"3400012345679").isEmpty())
     }
+    @Test fun prescrireSearchUsesAccentsAndBrandAliases() {
+        val row = PrescrireEntry("Diclofénac", listOf("Voltarène"), "Douleur", listOf(8), true,
+            "serious_documented", "Voie orale", "Complications cardiovasculaires")
+        assertTrue(row.matches("diclofenac"))
+        assertTrue(row.matches("voltarene"))
+        assertTrue(row.possibleMention("Voltarène 50 mg"))
+        assertFalse(row.possibleMention("Volt"))
+    }
 }

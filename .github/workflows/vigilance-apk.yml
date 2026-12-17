@@ -25,6 +25,16 @@ jobs:
         run: sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
       - name: Generate isolated debug signing key
         run: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=MediSnap test, O=Development, C=FR"
+      - name: Validate bundled catalog
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          x = json.loads(pathlib.Path("app/src/main/assets/prescrire-catalog.json").read_text())
+          assert len(x["entries"]) == x["totalCount"] == 108
+          assert sum(e["fr"] for e in x["entries"]) == x["frCount"] == 89
+          assert len({e["name"] for e in x["entries"]}) == 108
+          assert all(e["pages"] and (e["severity"] != "serious_documented" or e["reason"]) for e in x["entries"])
+          PY
       - name: Build and test
         run: gradle --no-daemon :app:testDebugUnitTest --tests com.example.VigilanceMatcherTest :app:assembleDebug
       - name: Verify APK signature
