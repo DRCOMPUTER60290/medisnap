@@ -25,11 +25,15 @@ class VigilanceWorker(context: Context, params: WorkerParameters) : CoroutineWor
         if (!store.configured || !store.enabled) return@withContext Result.success()
         try {
             val known = store.lastObservedIds()
-            PrescrireCatalog(applicationContext).refresh()
+            val catalog = PrescrireCatalog(applicationContext)
+            val previousEdition = catalog.current().edition
+            val newEdition = catalog.refresh().edition
+            val changed = MedicationVigilanceMatcher.changedEntries(previousEdition, newEdition)
+            val meds = AppDatabase.getDatabase(applicationContext).medicationDao().getAllActiveList()
+            if (store.enabled && changed.any { entry -> meds.any { entry.possibleMention(it.name) } }) notifyPossibleMention()
             val feed = store.refresh()
             if (feed.sourceStatus == "error" && feed.sources.values.none { it == "ok" }) return@withContext Result.retry()
             if (known != null && store.enabled) {
-                val meds = AppDatabase.getDatabase(applicationContext).medicationDao().getAllActiveList()
                 if (feed.publications.any { article ->
                     article.id !in known && article.category != "INDEPENDENT_REVIEW" && meds.any { VigilanceMatcher.possibleMention(it.name, article) }
                 }) notifyPossibleMention()

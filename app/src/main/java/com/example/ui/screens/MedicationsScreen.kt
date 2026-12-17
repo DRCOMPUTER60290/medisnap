@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Medication
+import com.example.ui.components.MedicationVigilanceBadge
+import com.example.ui.components.rememberMedicationVigilance
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,6 +33,7 @@ fun MedicationsScreen(
     onAddStock: (Int, Int) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    val vigilance = rememberMedicationVigilance(medications)
 
     val filteredMeds = medications.filter {
         it.name.contains(searchQuery, ignoreCase = true) ||
@@ -141,6 +144,11 @@ fun MedicationsScreen(
                                         tint = MaterialTheme.colorScheme.error.copy(alpha = 0.7f)
                                     )
                                 }
+                            }
+
+                            vigilance.matches[med.id]?.let { match ->
+                                Spacer(Modifier.height(8.dp))
+                                MedicationVigilanceBadge(match)
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))

@@ -270,12 +270,17 @@ class MainActivity : FragmentActivity() {
                                     onNavigateToAdd = { showQuickAddSheet = true },
                                     onNavigateToSync = { navController.navigate("sync") },
                                     onNavigateToVigilance = { navController.navigate("vigilance") { launchSingleTop = true } },
+                                    onNavigateToMyVigilance = { navController.navigate("vigilance/mine") { launchSingleTop = true } },
                                     onLockApp = { viewModel.lockApp() }
                                 )
                             }
 
                             composable("vigilance") {
                                 VigilanceScreen(medications = medications, onBack = { navController.popBackStack() })
+                            }
+
+                            composable("vigilance/mine") {
+                                VigilanceScreen(medications = medications, onBack = { navController.popBackStack() }, initiallyMine = true)
                             }
 
                             composable("scan") {

@@ -32,6 +32,8 @@ import com.example.R
 import com.example.data.model.Medication
 import com.example.data.model.MedicationLog
 import com.example.ui.components.AdherenceDonut
+import com.example.ui.components.MedicationVigilanceBadge
+import com.example.ui.components.rememberMedicationVigilance
 import com.example.ui.theme.PremiumBlueGradient
 import com.example.ui.theme.PremiumTealGradient
 
@@ -46,8 +48,12 @@ fun DashboardScreen(
     onNavigateToAdd: () -> Unit,
     onNavigateToSync: () -> Unit,
     onLockApp: () -> Unit = {},
-    onNavigateToVigilance: (() -> Unit)? = null
+    onNavigateToVigilance: (() -> Unit)? = null,
+    onNavigateToMyVigilance: (() -> Unit)? = null
 ) {
+    val vigilance = rememberMedicationVigilance(medications)
+    val matched = vigilance.matches.values.toList()
+    val prescrireCount = matched.count { it.hasPrescrire }
     val totalLogs = todayLogs.size
     val takenLogs = todayLogs.count { it.status == "TAKEN" }
     val adherencePercent = if (totalLogs > 0) takenLogs.toFloat() / totalLogs else 1.0f
@@ -118,6 +124,35 @@ fun DashboardScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = if (matched.isNotEmpty()) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(if (matched.isNotEmpty()) Icons.Default.Warning else Icons.Default.Shield, contentDescription = null)
+                        Text("Vigilance de mes médicaments", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    if (matched.isNotEmpty()) {
+                        Text("$prescrireCount traitement(s) avec un nom cité par Prescrire · ${matched.size} avec une mention dans les sources consultées.")
+                        matched.take(4).forEach { match ->
+                            Text(match.medication.name + " · " + match.medication.dosage, fontWeight = FontWeight.SemiBold)
+                            MedicationVigilanceBadge(match)
+                        }
+                        if (matched.size > 4) Text("Retrouvez les autres mentions dans Mes médicaments.", style = MaterialTheme.typography.bodySmall)
+                        Text("Ne modifiez pas un traitement sans avis médical ou pharmaceutique.", style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        Text(if (vigilance.edition != null) "Aucune correspondance de nom trouvée dans le catalogue Prescrire ${vigilance.edition.year} et les publications enregistrées." else "Catalogue non disponible.", style = MaterialTheme.typography.bodyMedium)
+                        Text("Cela ne garantit pas l'absence de risque.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    val open = if (prescrireCount > 0) onNavigateToMyVigilance ?: onNavigateToVigilance else onNavigateToVigilance
+                    if (open != null) TextButton(onClick = open) { Text(if (prescrireCount > 0) "Voir mes médicaments cités" else "Consulter la vigilance") }
                 }
             }
         }
@@ -264,6 +299,10 @@ fun DashboardScreen(
                             fontWeight = FontWeight.Bold
                         )
 
+                        vigilance.matches[nextPending.medicationId]?.let { match ->
+                            Spacer(Modifier.height(8.dp))
+                            MedicationVigilanceBadge(match)
+                        }
                         val medDetail = medications.find { it.id == nextPending.medicationId }
                         if (!medDetail?.instructions.isNullOrBlank()) {
                             Text(
@@ -400,6 +439,10 @@ fun DashboardScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                vigilance.matches[log.medicationId]?.let { match ->
+                                    Spacer(Modifier.height(6.dp))
+                                    MedicationVigilanceBadge(match)
+                                }
                             }
                         }
 

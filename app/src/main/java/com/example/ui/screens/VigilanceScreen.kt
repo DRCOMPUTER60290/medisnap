@@ -25,22 +25,22 @@ import java.text.DateFormat
 import java.util.Date
 
 @Composable
-fun VigilanceScreen(medications: List<Medication>, onBack: () -> Unit) {
+fun VigilanceScreen(medications: List<Medication>, onBack: () -> Unit, initiallyMine: Boolean = false) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val store = remember(context) { VigilanceStore(context) }
     val catalog = remember(context) { PrescrireCatalog(context) }
     var catalogState by remember { mutableStateOf(catalog.current()) }
     var tab by remember { mutableStateOf(0) }
-    var franceOnly by remember { mutableStateOf(true) }
-    var catalogMine by remember { mutableStateOf(false) }
+    var franceOnly by remember { mutableStateOf(!initiallyMine) }
+    var catalogMine by remember { mutableStateOf(initiallyMine) }
     var catalogQuery by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     var feed by remember { mutableStateOf(store.cached()) }
     var enabled by remember { mutableStateOf(store.enabled) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    var onlyMine by remember { mutableStateOf(false) }
+    var onlyMine by remember { mutableStateOf(initiallyMine) }
     var query by remember { mutableStateOf("") }
 
     suspend fun refresh() {
