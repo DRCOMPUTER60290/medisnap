@@ -19,6 +19,9 @@ android {
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    val vigilanceUrl = providers.gradleProperty("VIGILANCE_FEED_URL").orElse("").get()
+    require(vigilanceUrl.isEmpty() || (vigilanceUrl.startsWith("https://") && vigilanceUrl.all { it.isLetterOrDigit() || it in ":/.-_" })) { "VIGILANCE_FEED_URL must be an HTTPS URL without query parameters" }
+    buildConfigField("String", "VIGILANCE_FEED_URL", "\"$vigilanceUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -99,6 +102,7 @@ dependencies {
   implementation(libs.androidx.navigation.compose)
   implementation(libs.androidx.room.ktx)
   implementation(libs.androidx.room.runtime)
+  implementation("androidx.work:work-runtime:2.10.2")
   implementation(libs.coil.compose)
   implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
