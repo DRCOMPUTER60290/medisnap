@@ -1,0 +1,39 @@
+name: MediSnap Vigilance test APK
+on:
+  push:
+    branches: [feature/medisnap-vigilance]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36.1" "build-tools;36.0.0"
+      - name: Generate isolated debug signing key
+        run: keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=MediSnap test, O=Development, C=FR"
+      - name: Build and test
+        run: gradle --no-daemon :app:testDebugUnitTest --tests com.example.VigilanceMatcherTest :app:assembleDebug
+      - name: Verify APK signature
+        run: |
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk MediSnap-Vigilance-test.apk
+          sha256sum MediSnap-Vigilance-test.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MediSnap-Vigilance-test
+          path: |
+            MediSnap-Vigilance-test.apk
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
