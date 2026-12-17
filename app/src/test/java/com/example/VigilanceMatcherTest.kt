@@ -1,7 +1,6 @@
 package com.example
 
-import com.example.vigilance.VigilanceMatcher
-import com.example.vigilance.VigilancePublication
+import com.example.vigilance.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -15,5 +14,14 @@ class VigilanceMatcherTest {
     }
     @Test fun reviewedNameCanIdentifyAMention() {
         assertTrue(VigilanceMatcher.possibleMention("Exemple", item.copy(medicationNames = listOf("Exemple"))))
+    }
+    @Test fun bdpmJoinsSyntheticRowsByCisAndSearchesExactCode() {
+        val data = BdpmReference.parse("12345678\tExemple\tcomprimé\torale",
+            "12345678\t1234567\tBoîte\tAutorisé\tCommercialisée\t01/01/2026\t3400012345678",
+            "12345678\tcomprimé\t42\tSUBSTANCE TEST")
+        assertEquals(1, data.size)
+        assertEquals("SUBSTANCE TEST", data[0].substances.single())
+        assertEquals("12345678", BdpmReference.find(data,"3400012345678").single().cis)
+        assertTrue(BdpmReference.find(data,"3400012345679").isEmpty())
     }
 }

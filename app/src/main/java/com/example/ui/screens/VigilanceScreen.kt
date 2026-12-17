@@ -94,6 +94,7 @@ fun VigilanceScreen(medications: List<Medication>, onBack: () -> Unit) {
             TextButton(onClick = { uriHandler.openUri("https://www.ema.europa.eu/en/news-events/rss-feeds") }) { Text("EMA — publications officielles") }
             Text("Un avis indépendant n'est pas une décision de retrait. Ne modifiez pas un traitement sans avis médical ou pharmaceutique.", style = MaterialTheme.typography.bodySmall)
         }
+        item { BdpmReferencePanel() }
         item {
             OutlinedTextField(query, { query = it }, label = { Text("Rechercher une publication") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
