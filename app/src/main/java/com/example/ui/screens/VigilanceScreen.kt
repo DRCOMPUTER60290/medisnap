@@ -193,7 +193,7 @@ private fun PrescrireCatalogRow(entry: PrescrireEntry, edition: PrescrireEdition
         entry.group.contains("Douleur") -> Icons.Default.Healing
         else -> Icons.Default.Medication
     }
-    Card(Modifier.fillMaxWidth(), onClick = { expanded = !expanded }) {
+    Card(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(54.dp).background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                 Icon(symbol, contentDescription = "Illustration de la famille thérapeutique", tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
