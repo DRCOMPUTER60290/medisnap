@@ -36,6 +36,7 @@ import com.example.ui.screens.AdherenceReportScreen
 import com.example.ui.screens.AiScanScreen
 import com.example.ui.screens.BiometricLockScreen
 import com.example.ui.screens.CloudSyncScreen
+import com.example.ui.screens.VigilanceScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.MedicationsScreen
 import com.example.ui.screens.PharmacistAssistantScreen
@@ -268,8 +269,13 @@ class MainActivity : FragmentActivity() {
                                     onMarkSkipped = { viewModel.markSkipped(it) },
                                     onNavigateToAdd = { showQuickAddSheet = true },
                                     onNavigateToSync = { navController.navigate("sync") },
+                                    onNavigateToVigilance = { navController.navigate("vigilance") { launchSingleTop = true } },
                                     onLockApp = { viewModel.lockApp() }
                                 )
+                            }
+
+                            composable("vigilance") {
+                                VigilanceScreen(medications = medications, onBack = { navController.popBackStack() })
                             }
 
                             composable("scan") {

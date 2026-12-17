@@ -45,7 +45,8 @@ fun DashboardScreen(
     onMarkSkipped: (MedicationLog) -> Unit,
     onNavigateToAdd: () -> Unit,
     onNavigateToSync: () -> Unit,
-    onLockApp: () -> Unit = {}
+    onLockApp: () -> Unit = {},
+    onNavigateToVigilance: (() -> Unit)? = null
 ) {
     val totalLogs = todayLogs.size
     val takenLogs = todayLogs.count { it.status == "TAKEN" }
@@ -211,6 +212,21 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
+                }
+            }
+        }
+
+        if (onNavigateToVigilance != null) {
+            item {
+                Card(onClick = onNavigateToVigilance, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("MediSnap Vigilance", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text("Publications de sécurité et veille sur vos médicaments", style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
             }
         }

@@ -49,6 +49,10 @@
 
 ---
 
+## MediSnap Vigilance (préversion)
+
+Le module expérimental de veille documentaire et son service cloud sont décrits dans [vigilance/README.md](vigilance/README.md). Non déployé ; aucune alerte clinique confirmée.
+
 ## 🏗️ Architecture technique
 
 ### Stack
