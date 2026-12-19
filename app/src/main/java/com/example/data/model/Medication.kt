@@ -16,5 +16,18 @@ data class Medication(
     val stockQuantity: Int = 30,
     val lowStockThreshold: Int = 5,
     val archived: Boolean = false,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    // MediSnap Vigilance & Référentiel BDPM
+    val cisCode: String = "",
+    val cip7Code: String = "",
+    val cip13Code: String = "",
+    val activeIngredient: String = "",
+    val substanceId: String = "",
+    val administrationRoute: String = "",
+    val laboratory: String = "",
+    val genericGroup: String = "",
+    val batchNumber: String = "",
+    val expiryDate: String = "",
+    val familyProfileName: String = "Moi",
+    val matchConfidence: String = "UNLINKED"
 )

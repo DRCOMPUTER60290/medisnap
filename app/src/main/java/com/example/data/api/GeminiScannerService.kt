@@ -2,6 +2,7 @@ package com.example.data.api
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.example.vigilance.matching.MedicationIdentifier
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -34,6 +35,11 @@ data class ScannedMedicationResult(
     val colorHex: String,
     val rawAiAnalysis: String,
     val activeIngredient: String = "",
+    val cisCode: String = "",
+    val cip13Code: String = "",
+    val administrationRoute: String = "",
+    val batchNumber: String = "",
+    val expiryDate: String = "",
     val isAiVerified: Boolean = false,
     val isDemoMode: Boolean = false,
     val errorMessage: String? = null
@@ -46,7 +52,12 @@ object GeminiScannerService {
             "name" to Schema.string(description = "Nom commercial exact du médicament, ex: Doliprane, Augmentin, Spasfon"),
             "activeIngredient" to Schema.string(description = "DCI ou principe actif en français, ex: Paracétamol"),
             "dosage" to Schema.string(description = "Dosage visible sur la boîte ou l'ordonnance, ex: 1000 mg"),
-            "form" to Schema.string(description = "Forme galénique, ex: Comprimé, Gélule, Sachet, Sirop"),
+            "form" to Schema.string(description = "Forme galénique, ex: Comprimé, Gélule, Sachet, Sirop, Gel"),
+            "administrationRoute" to Schema.string(description = "Voie d'administration si identifiable : Orale, Cutanée, Ophtalmique, Injectable, Inhalée"),
+            "cip13Code" to Schema.string(description = "Code CIP13 à 13 chiffres (commençant souvent par 34009) si visible sur le code-barres ou DataMatrix, sinon chaîne vide"),
+            "cisCode" to Schema.string(description = "Code CIS à 8 chiffres si visible, sinon chaîne vide"),
+            "batchNumber" to Schema.string(description = "Numéro de lot (Lot / Batch) visible sur la boîte, sinon chaîne vide"),
+            "expiryDate" to Schema.string(description = "Date de péremption (EXP) au format YYYY-MM ou MM/YYYY si visible, sinon chaîne vide"),
             "instructions" to Schema.string(description = "Consignes de prise claires en français"),
             "timesOfDay" to Schema.string(description = "Horaires de prise usuels séparés par des virgules, ex: 08:00,20:00"),
             "stockQuantity" to Schema.integer(description = "Nombre d'unités dans la boîte si visible, sinon 20"),
@@ -74,8 +85,9 @@ object GeminiScannerService {
                 text(
                     """
                     Tu es un pharmacien clinicien expert en France.
-                    Analyse l'image d'une boîte de médicament, d'un flacon ou d'une ordonnance (et/ou le texte fourni).
-                    Extrais avec précision les informations médicales en français selon le schéma JSON demandé.
+                    Analyse l'image d'une boîte de médicament, d'un flacon, d'un DataMatrix ou d'une ordonnance (et/ou le texte fourni).
+                    Extrais avec précision les informations médicales et les identifiants officiels visibles (CIP13, CIS, lot, péremption, voie d'administration) en français selon le schéma JSON demandé.
+                    N'invente jamais un code CIP13, CIS ou numéro de lot qui n'est pas clairement lisible.
                     Sois concis et direct.
                     """.trimIndent()
                 )
@@ -107,9 +119,29 @@ object GeminiScannerService {
             demoPresetResult(promptHint)?.let { return@withContext it }
         }
 
+        val parsedHintBarcode = MedicationIdentifier.parsePharmaceuticalBarcode(promptHint)
+        if (bitmap == null && parsedHintBarcode.isValid) {
+            return@withContext ScannedMedicationResult(
+                name = "",
+                dosage = "",
+                form = "Comprimé",
+                instructions = "",
+                timesOfDay = "08:00,20:00",
+                stockQuantity = 20,
+                colorHex = "#0F62FE",
+                rawAiAnalysis = "Code pharmaceutique DataMatrix / CIP13 décodé localement",
+                cisCode = parsedHintBarcode.cisCandidate,
+                cip13Code = parsedHintBarcode.cip13,
+                batchNumber = parsedHintBarcode.batchNumber,
+                expiryDate = parsedHintBarcode.expiryDateIso,
+                isAiVerified = false,
+                isDemoMode = false
+            )
+        }
+
         val scaledBitmap = bitmap?.scaleForInference()
         val promptText = if (scaledBitmap != null) {
-            "Identifie le médicament sur cette photo et remplis le JSON en français. $promptHint".trim()
+            "Identifie le médicament, son CIP13/CIS, le numéro de lot et la péremption si visibles sur cette photo, puis remplis le JSON en français. $promptHint".trim()
         } else {
             "Identifie ce médicament et remplis le JSON en français : ${promptHint.ifBlank { "Médicament courant" }}".trim()
         }
@@ -121,7 +153,6 @@ object GeminiScannerService {
             }
         }
 
-        // Try selected model first (streaming reduces latency); if STANDARD times out, retry once on FAST_LITE
         val candidates = if (modelOption == GeminiModelOption.STANDARD) {
             listOf(GeminiModelOption.STANDARD, GeminiModelOption.FAST_LITE)
         } else {
@@ -168,6 +199,11 @@ object GeminiScannerService {
                     colorHex = medJson.optString("colorHex", "#0F62FE").trim(),
                     rawAiAnalysis = "Analyse réussie avec ${candidate.displayLabel}",
                     activeIngredient = medJson.optString("activeIngredient", "").trim(),
+                    cisCode = medJson.optString("cisCode", "").trim(),
+                    cip13Code = medJson.optString("cip13Code", "").trim().ifBlank { parsedHintBarcode.cip13 },
+                    administrationRoute = medJson.optString("administrationRoute", "").trim(),
+                    batchNumber = medJson.optString("batchNumber", "").trim().ifBlank { parsedHintBarcode.batchNumber },
+                    expiryDate = medJson.optString("expiryDate", "").trim().ifBlank { parsedHintBarcode.expiryDateIso },
                     isAiVerified = true,
                     isDemoMode = false,
                     errorMessage = null
@@ -216,6 +252,9 @@ object GeminiScannerService {
                 colorHex = "#0066FF",
                 rawAiAnalysis = "Fiche de démonstration — Doliprane 1000 mg",
                 activeIngredient = "Paracétamol",
+                cisCode = "60234100",
+                cip13Code = "3400935955838",
+                administrationRoute = "Orale",
                 isAiVerified = false,
                 isDemoMode = true
             )
@@ -229,6 +268,9 @@ object GeminiScannerService {
                 colorHex = "#10B981",
                 rawAiAnalysis = "Fiche de démonstration — Amoxicilline 500 mg",
                 activeIngredient = "Amoxicilline",
+                cisCode = "64728192",
+                cip13Code = "3400934011221",
+                administrationRoute = "Orale",
                 isAiVerified = false,
                 isDemoMode = true
             )
@@ -242,6 +284,9 @@ object GeminiScannerService {
                 colorHex = "#F59E0B",
                 rawAiAnalysis = "Fiche de démonstration — Spasfon 80 mg",
                 activeIngredient = "Phloroglucinol",
+                cisCode = "68230150",
+                cip13Code = "3400930986080",
+                administrationRoute = "Orale",
                 isAiVerified = false,
                 isDemoMode = true
             )
@@ -255,6 +300,9 @@ object GeminiScannerService {
                 colorHex = "#8B5CF6",
                 rawAiAnalysis = "Fiche de démonstration — Augmentin 1 g / 125 mg",
                 activeIngredient = "Amoxicilline / Acide clavulanique",
+                cisCode = "61294033",
+                cip13Code = "3400934643224",
+                administrationRoute = "Orale",
                 isAiVerified = false,
                 isDemoMode = true
             )

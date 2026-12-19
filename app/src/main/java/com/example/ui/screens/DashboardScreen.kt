@@ -35,17 +35,32 @@ import com.example.ui.components.AdherenceDonut
 import com.example.ui.theme.PremiumBlueGradient
 import com.example.ui.theme.PremiumTealGradient
 
+import com.example.vigilance.model.MatchLevel
+import com.example.vigilance.model.VigilanceAlertEntity
+import com.example.vigilance.model.VigilanceAlertMatchEntity
+import com.example.vigilance.ui.PersonalMedicationVigilanceBadge
+import com.example.vigilance.ui.VigilanceDashboardSummary
+import com.example.vigilance.ui.effectivePriorityForMatch
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     medications: List<Medication>,
     todayLogs: List<MedicationLog>,
     isBiometricLockEnabled: Boolean = true,
+    vigilanceSummary: VigilanceDashboardSummary? = null,
     onMarkTaken: (MedicationLog) -> Unit,
     onMarkSkipped: (MedicationLog) -> Unit,
     onNavigateToAdd: () -> Unit,
     onNavigateToSync: () -> Unit,
-    onLockApp: () -> Unit = {}
+    onNavigateToVigilance: () -> Unit = {},
+    onNavigateToAdherence: () -> Unit = {},
+    onLockApp: () -> Unit = {},
+    vigilanceAlerts: List<VigilanceAlertEntity> = emptyList(),
+    vigilanceMatches: List<VigilanceAlertMatchEntity> = emptyList(),
+    lastSyncError: String = "",
+    onOpenVigilanceAlert: (String) -> Unit = {},
+    onNavigateToConcernedMeds: () -> Unit = onNavigateToVigilance
 ) {
     val totalLogs = todayLogs.size
     val takenLogs = todayLogs.count { it.status == "TAKEN" }
@@ -57,7 +72,8 @@ fun DashboardScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .testTag("dashboard_list"),
         contentPadding = PaddingValues(bottom = 100.dp, top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
@@ -123,6 +139,7 @@ fun DashboardScreen(
 
         item {
             Card(
+                onClick = onNavigateToAdherence,
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier
@@ -211,6 +228,108 @@ fun DashboardScreen(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
+                }
+            }
+        }
+
+        if (vigilanceSummary != null) {
+            item {
+                val hasCritical = vigilanceSummary.criticalMatchedCount > 0
+                val hasMatched = vigilanceSummary.matchedAlertsCount > 0
+                val cardBg = when {
+                    hasCritical -> MaterialTheme.colorScheme.errorContainer
+                    hasMatched -> MaterialTheme.colorScheme.tertiaryContainer
+                    else -> MaterialTheme.colorScheme.surface
+                }
+                val cardContent = when {
+                    hasCritical -> MaterialTheme.colorScheme.onErrorContainer
+                    hasMatched -> MaterialTheme.colorScheme.onTertiaryContainer
+                    else -> MaterialTheme.colorScheme.onSurface
+                }
+                Card(
+                    onClick = onNavigateToVigilance,
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = cardBg),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            1.dp,
+                            if (hasCritical) MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outline,
+                            RoundedCornerShape(22.dp)
+                        )
+                        .testTag("dashboard_vigilance_card")
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = if (hasMatched) Icons.Default.Warning else Icons.Default.Shield,
+                                    contentDescription = "MediSnap Vigilance",
+                                    tint = if (hasCritical) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "MediSnap Vigilance",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = cardContent
+                                    )
+                                    Text(
+                                        text = when {
+                                            hasCritical -> "${vigilanceSummary.criticalMatchedCount} alerte(s) critique(s) sur vos traitements (${vigilanceSummary.unreadAlertsCount} non lue(s))"
+                                            hasMatched -> "${vigilanceSummary.matchedAlertsCount} alerte(s) à consulter pour vos traitements"
+                                            else -> "Aucune alerte identifiée lors de la dernière vérification"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = cardContent.copy(alpha = 0.9f)
+                                    )
+                                }
+                            }
+                            TextButton(onClick = onNavigateToVigilance) {
+                                Text("Ouvrir")
+                            }
+                        }
+
+                        if (hasMatched || vigilanceSummary.unreadAlertsCount > 0 || vigilanceSummary.matchedMedicationsCount > 0) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${vigilanceSummary.confirmedMedicationsCount} confirmé(s) • ${vigilanceSummary.possibleMedicationsCount} à vérifier • ${vigilanceSummary.unreadAlertsCount} non lue(s)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardContent.copy(alpha = 0.85f),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedButton(
+                                    onClick = onNavigateToConcernedMeds,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("dashboard_concerned_meds_button"),
+                                    shape = RoundedCornerShape(12.dp)
+                                ) {
+                                    Text("Mes médicaments concernés")
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -350,6 +469,25 @@ fun DashboardScreen(
                 val medInfo = medications.find { it.id == log.medicationId }
                 val colorHex = medInfo?.colorHex ?: "#0F62FE"
                 val tagColor = try { Color(android.graphics.Color.parseColor(colorHex)) } catch (e: Exception) { MaterialTheme.colorScheme.primary }
+                val alertsById = vigilanceAlerts.associateBy { it.alertId }
+                val pairedAlerts = vigilanceMatches
+                    .filter {
+                        it.medicationId == log.medicationId &&
+                            (it.levelEnum == MatchLevel.CONFIRMED_MATCH ||
+                                it.levelEnum == MatchLevel.POSSIBLE_MATCH ||
+                                it.levelEnum == MatchLevel.INSUFFICIENT_DATA)
+                    }
+                    .mapNotNull { match -> alertsById[match.alertId]?.let { alert -> alert to match } }
+                    .sortedWith(
+                        compareByDescending<Pair<VigilanceAlertEntity, VigilanceAlertMatchEntity>> { it.second.levelEnum.rank }
+                            .thenBy { effectivePriorityForMatch(it.first.priorityEnum, it.second.levelEnum).sortOrder }
+                    )
+                val topPair = pairedAlerts.firstOrNull()
+                val hasMedIdentifiers = medInfo != null && (
+                    medInfo.cisCode.isNotBlank() ||
+                        medInfo.cip13Code.isNotBlank() ||
+                        medInfo.activeIngredient.isNotBlank()
+                    )
 
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -373,17 +511,33 @@ fun DashboardScreen(
                                     .background(tagColor)
                             )
                             Spacer(modifier = Modifier.width(12.dp))
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     text = "${log.medicationName} (${log.dosage})",
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "Heure : ${log.timeSlot} • ${medInfo?.instructions ?: ""}",
+                                    text = if (!medInfo?.instructions.isNullOrBlank()) {
+                                        "Heure : ${log.timeSlot} • ${medInfo?.instructions}"
+                                    } else {
+                                        "Heure : ${log.timeSlot}"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                if (topPair != null || hasMedIdentifiers || (vigilanceSummary?.lastSyncAtMs ?: 0L) > 0L) {
+                                    PersonalMedicationVigilanceBadge(
+                                        topAlert = topPair?.first,
+                                        topMatch = topPair?.second,
+                                        totalAlertsForMed = pairedAlerts.size,
+                                        lastSyncAtMs = vigilanceSummary?.lastSyncAtMs ?: 0L,
+                                        lastSyncError = lastSyncError,
+                                        hasIdentifiers = hasMedIdentifiers,
+                                        onClickAlert = onOpenVigilanceAlert,
+                                        tagPrefix = "dashboard_med_vigilance"
+                                    )
+                                }
                             }
                         }
 

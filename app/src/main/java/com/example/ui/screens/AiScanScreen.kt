@@ -52,11 +52,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.compose.material.icons.filled.Shield
 import com.example.data.api.GeminiModelOption
 import com.example.data.api.GeminiScannerService
 import com.example.data.api.ScannedMedicationResult
+import com.example.data.model.Medication
 import com.example.ui.theme.PremiumBlueGradient
 import com.example.ui.theme.PremiumTealGradient
+import com.example.vigilance.matching.MedicationIdentifier
+import com.example.vigilance.model.MatchLevel
+import com.example.vigilance.model.VigilanceAlertEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -132,7 +137,10 @@ private fun decodeSampledBitmap(context: Context, uri: Uri, maxDim: Int = 1280):
 @Composable
 fun AiScanScreen(
     onAddMedication: (name: String, dosage: String, form: String, colorHex: String, instructions: String, times: String, stock: Int) -> Unit,
-    onExternalPickerLaunched: () -> Unit = {}
+    onExternalPickerLaunched: () -> Unit = {},
+    onEvaluatePreviewVigilance: suspend (Medication) -> List<Pair<VigilanceAlertEntity, MatchLevel>> = { emptyList() },
+    onOpenVigilanceAlert: (String) -> Unit = {},
+    onAddMedicationDetailed: ((name: String, dosage: String, form: String, colorHex: String, instructions: String, times: String, stock: Int, cisCode: String, cip13Code: String, activeIngredient: String, administrationRoute: String, batchNumber: String, expiryDate: String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -156,6 +164,13 @@ fun AiScanScreen(
     var medTimes by rememberSaveable { mutableStateOf("08:00,20:00") }
     var medStock by rememberSaveable { mutableStateOf("30") }
     var medColorHex by rememberSaveable { mutableStateOf("#0F62FE") }
+    var medCisCode by rememberSaveable { mutableStateOf("") }
+    var medCip13Code by rememberSaveable { mutableStateOf("") }
+    var medAdministrationRoute by rememberSaveable { mutableStateOf("") }
+    var medBatchNumber by rememberSaveable { mutableStateOf("") }
+    var medExpiryDate by rememberSaveable { mutableStateOf("") }
+    var gs1RawInput by rememberSaveable { mutableStateOf("") }
+    var previewAlerts by remember { mutableStateOf<List<Pair<VigilanceAlertEntity, MatchLevel>>>(emptyList()) }
 
     // Reload captured bitmap if activity recreated
     LaunchedEffect(lastCapturedUriStr) {
@@ -167,6 +182,36 @@ fun AiScanScreen(
             if (restored != null) {
                 selectedBitmap = restored
             }
+        }
+    }
+
+    // Immediate non-blocking Vigilance verification whenever scanned fields update
+    LaunchedEffect(
+        scanResult,
+        medName,
+        medActiveIngredient,
+        medDosage,
+        medForm,
+        medCisCode,
+        medCip13Code,
+        medAdministrationRoute,
+        medBatchNumber
+    ) {
+        if (medName.isBlank() && medCisCode.isBlank() && medCip13Code.isBlank() && medActiveIngredient.isBlank()) {
+            previewAlerts = emptyList()
+        } else {
+            val draft = Medication(
+                name = medName.trim(),
+                dosage = medDosage.trim(),
+                form = medForm.trim(),
+                cisCode = medCisCode.trim(),
+                cip13Code = medCip13Code.trim(),
+                activeIngredient = medActiveIngredient.trim(),
+                administrationRoute = medAdministrationRoute.trim(),
+                batchNumber = medBatchNumber.trim(),
+                expiryDate = medExpiryDate.trim()
+            )
+            previewAlerts = runCatching { onEvaluatePreviewVigilance(draft) }.getOrDefault(emptyList())
         }
     }
 
@@ -204,6 +249,11 @@ fun AiScanScreen(
             medTimes = result.timesOfDay
             medStock = result.stockQuantity.toString()
             medColorHex = result.colorHex
+            medCisCode = result.cisCode
+            medCip13Code = result.cip13Code
+            medAdministrationRoute = result.administrationRoute
+            medBatchNumber = result.batchNumber
+            medExpiryDate = result.expiryDate
         }
     }
 
@@ -841,6 +891,128 @@ fun AiScanScreen(
                             shape = RoundedCornerShape(14.dp)
                         )
 
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        OutlinedTextField(
+                            value = gs1RawInput,
+                            onValueChange = { raw ->
+                                gs1RawInput = raw
+                                val parsed = MedicationIdentifier.parsePharmaceuticalBarcode(raw)
+                                if (parsed.isValid) {
+                                    if (parsed.cip13.isNotBlank()) medCip13Code = parsed.cip13
+                                    if (parsed.cisCandidate.isNotBlank()) medCisCode = parsed.cisCandidate
+                                    if (parsed.batchNumber.isNotBlank()) medBatchNumber = parsed.batchNumber
+                                    if (parsed.expiryDateIso.isNotBlank()) medExpiryDate = parsed.expiryDateIso
+                                }
+                            },
+                            label = { Text("DataMatrix GS1 / CIP13 (optionnel)") },
+                            placeholder = { Text("Ex: (01)03400935955838(17)271231(10)LOT2026A") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("scan_med_gs1_input"),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = medCip13Code,
+                                onValueChange = { medCip13Code = it },
+                                label = { Text("CIP13") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("scan_med_cip13_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            OutlinedTextField(
+                                value = medCisCode,
+                                onValueChange = { medCisCode = it },
+                                label = { Text("CIS") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(0.8f)
+                                    .testTag("scan_med_cis_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = medBatchNumber,
+                                onValueChange = { medBatchNumber = it },
+                                label = { Text("Numéro de lot") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("scan_med_batch_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            OutlinedTextField(
+                                value = medAdministrationRoute,
+                                onValueChange = { medAdministrationRoute = it },
+                                label = { Text("Voie") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("scan_med_route_input"),
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                        }
+
+                        if (previewAlerts.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.tertiaryContainer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("scan_vigilance_alerts_box")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            Icons.Default.Shield,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = "Vérification MediSnap Vigilance (${previewAlerts.size})",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                                        )
+                                    }
+                                    previewAlerts.take(3).forEach { (alert, level) ->
+                                        TextButton(
+                                            onClick = { onOpenVigilanceAlert(alert.alertId) },
+                                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = "• [${alert.priorityEnum.labelFr}] ${alert.title} (${level.labelFr})",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        text = "Information non bloquante — ne modifiez aucun traitement sans avis médical.",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                }
+                            }
+                        }
+
                         Spacer(modifier = Modifier.height(16.dp))
 
                         if (showSuccessBanner) {
@@ -888,15 +1060,39 @@ fun AiScanScreen(
                         Button(
                             onClick = {
                                 if (medName.isNotBlank()) {
-                                    onAddMedication(
-                                        medName.trim(),
-                                        medDosage.trim(),
-                                        medForm.trim().ifBlank { "Comprimé" },
-                                        medColorHex,
-                                        medInstructions.trim(),
-                                        medTimes.trim().ifBlank { "08:00" },
-                                        medStock.toIntOrNull() ?: 30
-                                    )
+                                    val cleanName = medName.trim()
+                                    val cleanDosage = medDosage.trim()
+                                    val cleanForm = medForm.trim().ifBlank { "Comprimé" }
+                                    val cleanInstructions = medInstructions.trim()
+                                    val cleanTimes = medTimes.trim().ifBlank { "08:00" }
+                                    val cleanStock = medStock.toIntOrNull() ?: 30
+                                    if (onAddMedicationDetailed != null) {
+                                        onAddMedicationDetailed(
+                                            cleanName,
+                                            cleanDosage,
+                                            cleanForm,
+                                            medColorHex,
+                                            cleanInstructions,
+                                            cleanTimes,
+                                            cleanStock,
+                                            medCisCode.trim(),
+                                            medCip13Code.trim(),
+                                            medActiveIngredient.trim(),
+                                            medAdministrationRoute.trim(),
+                                            medBatchNumber.trim(),
+                                            medExpiryDate.trim()
+                                        )
+                                    } else {
+                                        onAddMedication(
+                                            cleanName,
+                                            cleanDosage,
+                                            cleanForm,
+                                            medColorHex,
+                                            cleanInstructions,
+                                            cleanTimes,
+                                            cleanStock
+                                        )
+                                    }
                                     showSuccessBanner = true
                                     Toast.makeText(
                                         context,

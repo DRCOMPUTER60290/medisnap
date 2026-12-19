@@ -14,6 +14,12 @@ import com.example.data.sync.SyncPayload
 import com.example.notification.ReminderScheduler
 import com.example.security.KeystoreVaultManager
 import com.example.security.SecurityPreferences
+import com.example.vigilance.data.VigilancePreferences
+import com.example.vigilance.data.VigilanceRepository
+import com.example.vigilance.data.remote.VigilanceRemoteDataSource
+import com.example.vigilance.notification.VigilanceMessagingService
+import com.example.vigilance.notification.VigilanceNotificationManager
+import com.example.vigilance.worker.VigilanceSyncWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -28,7 +34,16 @@ data class RestorePreview(
 
 class MediSnapViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository: MedicationRepository
+    private val db = AppDatabase.getDatabase(application)
+    private val repository: MedicationRepository = MedicationRepository(db.medicationDao(), db.medicationLogDao(), db)
+    private val vigilancePrefs = VigilancePreferences(application)
+    private val vigilanceRepository = VigilanceRepository(
+        medicationDao = db.medicationDao(),
+        vigilanceDao = db.vigilanceDao(),
+        drugReferenceDao = db.drugReferenceDao(),
+        prefs = vigilancePrefs,
+        remoteDataSource = VigilanceRemoteDataSource(application)
+    )
     private val scheduler = ReminderScheduler(application)
     private val cryptoEngine = CryptoSyncEngine()
     private val webDavClient = SovereignWebDavSyncClient()
@@ -104,9 +119,6 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
     private var suppressNextAutoLock: Boolean = false
 
     init {
-        val db = AppDatabase.getDatabase(application)
-        repository = MedicationRepository(db.medicationDao(), db.medicationLogDao(), db)
-
         medications = repository.allActiveMedications
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -119,6 +131,14 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             seedSampleDataIfEmpty()
             repository.ensureTodayLogsGenerated()
+            runCatching {
+                vigilanceRepository.runFullSyncAndMatch(syncCloud = true)
+            }
+            runCatching {
+                VigilanceNotificationManager.ensureChannels(application)
+                VigilanceSyncWorker.schedulePeriodic(application)
+                VigilanceMessagingService.subscribeToPublicVigilanceTopic()
+            }
         }
     }
 
@@ -133,7 +153,13 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
                 instructions = "Pendant le repas avec un grand verre d'eau",
                 timesOfDay = "08:00,20:00",
                 stockQuantity = 24,
-                lowStockThreshold = 6
+                lowStockThreshold = 6,
+                cisCode = "60234100",
+                cip13Code = "3400935955838",
+                activeIngredient = "Paracétamol",
+                substanceId = "sub_paracetamol",
+                administrationRoute = "Orale",
+                matchConfidence = "CONFIRMED_CIS"
             )
             val sample2 = Medication(
                 name = "Amoxicilline",
@@ -143,7 +169,13 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
                 instructions = "À prendre au début du repas",
                 timesOfDay = "08:00,13:00,20:00",
                 stockQuantity = 18,
-                lowStockThreshold = 5
+                lowStockThreshold = 5,
+                cisCode = "64728192",
+                cip13Code = "3400934011221",
+                activeIngredient = "Amoxicilline",
+                substanceId = "sub_amoxicilline",
+                administrationRoute = "Orale",
+                matchConfidence = "CONFIRMED_CIS"
             )
             val sample3 = Medication(
                 name = "Kardegic",
@@ -153,7 +185,13 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
                 instructions = "Diluer dans un demi-verre d'eau à midi",
                 timesOfDay = "12:00",
                 stockQuantity = 30,
-                lowStockThreshold = 7
+                lowStockThreshold = 7,
+                cisCode = "66418912",
+                cip13Code = "3400933606244",
+                activeIngredient = "Acétylsalicylate de DL-lysine",
+                substanceId = "sub_aspirine_cardio",
+                administrationRoute = "Orale",
+                matchConfidence = "CONFIRMED_CIS"
             )
 
             repository.addMedication(sample1)
@@ -307,7 +345,7 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
         _syncMessage.value = "Clé maître supprimée du coffre matériel local."
     }
 
-    // --- Medications & Logs CRUD ---
+    // --- Medications & Logs CRUD + Immediate Vigilance Matching ---
 
     fun addMedication(
         name: String,
@@ -318,17 +356,59 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
         timesOfDay: String,
         stockQuantity: Int
     ) {
+        addMedicationWithVigilance(
+            name = name,
+            dosage = dosage,
+            form = form,
+            colorHex = colorHex,
+            instructions = instructions,
+            timesOfDay = timesOfDay,
+            stockQuantity = stockQuantity
+        )
+    }
+
+    fun addMedicationWithVigilance(
+        name: String,
+        dosage: String,
+        form: String,
+        colorHex: String,
+        instructions: String,
+        timesOfDay: String,
+        stockQuantity: Int,
+        cisCode: String = "",
+        cip13Code: String = "",
+        activeIngredient: String = "",
+        administrationRoute: String = "",
+        batchNumber: String = "",
+        expiryDate: String = "",
+        familyProfileName: String = "Moi"
+    ) {
         viewModelScope.launch {
-            val newMed = Medication(
+            val draft = Medication(
                 name = name,
                 dosage = dosage,
                 form = form,
                 colorHex = colorHex,
                 instructions = instructions,
                 timesOfDay = timesOfDay,
-                stockQuantity = stockQuantity
+                stockQuantity = stockQuantity,
+                cisCode = cisCode,
+                cip13Code = cip13Code,
+                activeIngredient = activeIngredient,
+                administrationRoute = administrationRoute,
+                batchNumber = batchNumber,
+                expiryDate = expiryDate,
+                familyProfileName = familyProfileName
             )
-            repository.addMedication(newMed)
+            val resolved = vigilanceRepository.resolvePreviewForMedication(draft).resolvedMedication
+            repository.addMedication(resolved)
+            val summary = vigilanceRepository.runFullSyncAndMatch(syncCloud = false)
+            val currentSettings = vigilancePrefs.current()
+            for ((alert, match) in summary.newlyMatchedAlerts) {
+                if (VigilanceNotificationManager.dispatchAlertNotification(getApplication(), alert, match, currentSettings)) {
+                    vigilanceRepository.markMatchAsNotified(match.matchKey)
+                }
+            }
         }
     }
 
@@ -347,6 +427,7 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
     fun deleteMedication(id: Int) {
         viewModelScope.launch {
             repository.deleteMedication(id)
+            vigilanceRepository.runFullSyncAndMatch(syncCloud = false)
         }
     }
 
@@ -368,8 +449,9 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
             try {
                 val meds = repository.getAllMedicationsForBackup()
                 val logs = repository.getAllLogsForBackup()
+                val vPrefs = vigilancePrefs.toBackupMap()
                 val (payload, envelope) = withContext(Dispatchers.Default) {
-                    val generated = cryptoEngine.encryptData(passphrase, meds, logs)
+                    val generated = cryptoEngine.encryptData(passphrase, meds, logs, vPrefs)
                     generated to cryptoEngine.serializeEnvelope(generated)
                 }
                 _syncPayload.value = payload
@@ -394,8 +476,9 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
             try {
                 val meds = repository.getAllMedicationsForBackup()
                 val logs = repository.getAllLogsForBackup()
+                val vPrefs = vigilancePrefs.toBackupMap()
                 val (payload, envelope) = withContext(Dispatchers.Default) {
-                    val generated = cryptoEngine.encryptData(passphrase, meds, logs)
+                    val generated = cryptoEngine.encryptData(passphrase, meds, logs, vPrefs)
                     generated to cryptoEngine.serializeEnvelope(generated)
                 }
                 withContext(Dispatchers.IO) {
@@ -487,6 +570,7 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
             _backupBusy.value = true
             try {
                 repository.restoreData(preview.medications, preview.logs, replaceExisting)
+                vigilanceRepository.runFullSyncAndMatch(syncCloud = false)
                 _pendingRestorePreview.value = null
                 _syncMessage.value =
                     "Restauration réussie (${preview.medications.size} traitements, ${preview.logs.size} prises)."
@@ -525,8 +609,9 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
             try {
                 val meds = repository.getAllMedicationsForBackup()
                 val logs = repository.getAllLogsForBackup()
+                val vPrefs = vigilancePrefs.toBackupMap()
                 val (payload, envelope) = withContext(Dispatchers.Default) {
-                    val generated = cryptoEngine.encryptData(passphrase, meds, logs)
+                    val generated = cryptoEngine.encryptData(passphrase, meds, logs, vPrefs)
                     generated to cryptoEngine.serializeEnvelope(generated)
                 }
                 val result = webDavClient.uploadEncryptedArchive(url, username, webDavPassword, envelope)
@@ -586,6 +671,7 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
             _backupBusy.value = true
             try {
                 repository.eraseAllData()
+                db.vigilanceDao().deleteAllMatches()
                 KeystoreVaultManager.deleteVaultKey()
                 securityPrefs.clearAll()
                 _syncPayload.value = null

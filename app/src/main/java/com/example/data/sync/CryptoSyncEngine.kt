@@ -58,7 +58,8 @@ class CryptoSyncEngine(
     fun encryptData(
         passphrase: String,
         medications: List<Medication>,
-        logs: List<MedicationLog>
+        logs: List<MedicationLog>,
+        vigilancePrefsSnapshot: Map<String, Any>? = null
     ): SyncPayload {
         val random = SecureRandom()
         val salt = ByteArray(16).also { random.nextBytes(it) }
@@ -88,6 +89,18 @@ class CryptoSyncEngine(
                     put("lowStockThreshold", med.lowStockThreshold)
                     put("archived", med.archived)
                     put("createdAt", med.createdAt)
+                    put("cisCode", med.cisCode)
+                    put("cip7Code", med.cip7Code)
+                    put("cip13Code", med.cip13Code)
+                    put("activeIngredient", med.activeIngredient)
+                    put("substanceId", med.substanceId)
+                    put("administrationRoute", med.administrationRoute)
+                    put("laboratory", med.laboratory)
+                    put("genericGroup", med.genericGroup)
+                    put("batchNumber", med.batchNumber)
+                    put("expiryDate", med.expiryDate)
+                    put("familyProfileName", med.familyProfileName)
+                    put("matchConfidence", med.matchConfidence)
                 })
             }
             put("medications", medArray)
@@ -108,6 +121,10 @@ class CryptoSyncEngine(
                 })
             }
             put("logs", logArray)
+
+            if (!vigilancePrefsSnapshot.isNullOrEmpty()) {
+                put("vigilancePrefs", JSONObject(vigilancePrefsSnapshot))
+            }
         }
 
         val plainBytes = jsonRoot.toString().toByteArray(Charsets.UTF_8)
@@ -178,7 +195,19 @@ class CryptoSyncEngine(
                     stockQuantity = obj.optInt("stockQuantity", 30),
                     lowStockThreshold = obj.optInt("lowStockThreshold", 5),
                     archived = obj.optBoolean("archived", false),
-                    createdAt = obj.optLong("createdAt", System.currentTimeMillis())
+                    createdAt = obj.optLong("createdAt", System.currentTimeMillis()),
+                    cisCode = obj.optString("cisCode", ""),
+                    cip7Code = obj.optString("cip7Code", ""),
+                    cip13Code = obj.optString("cip13Code", ""),
+                    activeIngredient = obj.optString("activeIngredient", ""),
+                    substanceId = obj.optString("substanceId", ""),
+                    administrationRoute = obj.optString("administrationRoute", ""),
+                    laboratory = obj.optString("laboratory", ""),
+                    genericGroup = obj.optString("genericGroup", ""),
+                    batchNumber = obj.optString("batchNumber", ""),
+                    expiryDate = obj.optString("expiryDate", ""),
+                    familyProfileName = obj.optString("familyProfileName", "Moi"),
+                    matchConfidence = obj.optString("matchConfidence", "UNLINKED")
                 )
             )
         }
@@ -255,7 +284,7 @@ class CryptoSyncEngine(
     }
 
     companion object {
-        const val CURRENT_VERSION = 2
+        const val CURRENT_VERSION = 3
         const val LEGACY_V1_ITERATIONS = 10_000
         const val DEFAULT_ITERATIONS = 600_000
         const val KDF_ALGORITHM = "PBKDF2WithHmacSHA256"

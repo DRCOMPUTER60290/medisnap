@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <resources>
+    <string name="firestore_database_id" translatable="false">ai-studio-android-medisnap-0aa14cf1-b6a6-460b-b4fa-4724c4aec785</string>
     <string name="recaptcha_site_key" translatable="false">6Lff0iQuAAAAADI2Cwpw0nsCJcFyIHy36qqS_VbM</string>
 </resources>

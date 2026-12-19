@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Compte administrateur habilité à gérer la console de veille et valider les alertes",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "UID Firebase de l'administrateur" },
+        "role": { "type": "string", "enum": ["ADMIN", "PHARMACIST_REVIEWER"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "VigilanceSource": {
+      "title": "VigilanceSource",
+      "description": "Configuration et état de santé d'une source officielle ou scientifique",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["ANSM", "PRESCRIRE", "EMA", "BDPM", "HAS", "PUBMED", "VIDAL", "DATAGOUV"] },
+        "officialUrl": { "type": "string" },
+        "enabled": { "type": "boolean" },
+        "frequencyHours": { "type": "integer" },
+        "status": { "type": "string", "enum": ["HEALTHY", "DEGRADED", "UNAVAILABLE", "PAUSED"] },
+        "consecutiveFailures": { "type": "integer" },
+        "lastSuccessAtMs": { "type": "integer" },
+        "lastErrorAtMs": { "type": "integer" },
+        "lastErrorMessage": { "type": "string" },
+        "etag": { "type": "string" },
+        "lastModified": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "sourceType", "officialUrl", "enabled", "frequencyHours", "status", "consecutiveFailures", "createdAt", "updatedAt"]
+    },
+    "VigilanceAlert": {
+      "title": "VigilanceAlert",
+      "description": "Alerte publique de veille médicamenteuse normalisée (zéro donnée personnelle)",
+      "type": "object",
+      "properties": {
+        "sourceId": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "sourceType": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "sourceDocumentId": { "type": "string" },
+        "sourcePublicationDate": { "type": "integer" },
+        "sourceUpdateDate": { "type": "integer" },
+        "fetchedAt": { "type": "integer" },
+        "title": { "type": "string" },
+        "originalTitle": { "type": "string" },
+        "summary": { "type": "string" },
+        "evidenceReferences": { "type": "array" },
+        "category": { "type": "string" },
+        "priority": { "type": "string", "enum": ["CRITICAL", "WARNING", "AVAILABILITY", "INFORMATION"] },
+        "regulatoryStatus": { "type": "string" },
+        "medicationNames": { "type": "array" },
+        "activeIngredients": { "type": "array" },
+        "substanceIds": { "type": "array" },
+        "cisCodes": { "type": "array" },
+        "cip13Codes": { "type": "array" },
+        "strengths": { "type": "array" },
+        "pharmaceuticalForms": { "type": "array" },
+        "administrationRoutes": { "type": "array" },
+        "affectedBatchNumbers": { "type": "array" },
+        "affectedExpiryDates": { "type": "array" },
+        "affectedPopulations": { "type": "array" },
+        "reportedRisks": { "type": "string" },
+        "officialInstructions": { "type": "string" },
+        "geographicScope": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["OFFICIAL_VERIFIED", "GEMINI_EXTRACTED_PENDING_REVIEW", "HUMAN_REVIEWED", "REJECTED"] },
+        "reviewedBy": { "type": "string" },
+        "reviewedAtMs": { "type": "integer" },
+        "contentHash": { "type": "string" },
+        "revisionNumber": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "therapeuticDomain": { "type": "string" },
+        "prescrireYear": { "type": "integer" },
+        "prescrireStatusChange": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sourceId", "sourceName", "sourceType", "sourceUrl", "title", "summary", "category", "priority", "regulatoryStatus", "verificationStatus", "contentHash", "revisionNumber", "isActive", "createdAt", "updatedAt"]
+    },
+    "VigilanceAlertRevision": {
+      "title": "VigilanceAlertRevision",
+      "description": "Historique des révisions d'une alerte de veille médicamenteuse",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string" },
+        "revisionNumber": { "type": "integer" },
+        "changeSummary": { "type": "string" },
+        "modifiedBy": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alertId", "revisionNumber", "changeSummary", "modifiedBy", "isActive", "createdAt", "updatedAt"]
+    },
+    "VigilanceDocument": {
+      "title": "VigilanceDocument",
+      "description": "Document brut collecté et métadonnées d'extraction Gemini côté serveur",
+      "type": "object",
+      "properties": {
+        "sourceId": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "contentHash": { "type": "string" },
+        "geminiModelVersion": { "type": "string" },
+        "promptVersion": { "type": "string" },
+        "rawExcerpt": { "type": "string" },
+        "extractionStatus": { "type": "string", "enum": ["PROCESSED", "NEEDS_REVIEW", "REJECTED_PROMPT_INJECTION", "FAILED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sourceId", "sourceUrl", "contentHash", "geminiModelVersion", "extractionStatus", "createdAt", "updatedAt"]
+    },
+    "VigilanceSyncStatus": {
+      "title": "VigilanceSyncStatus",
+      "description": "Statut public agrégé de synchronisation du collecteur cloud",
+      "type": "object",
+      "properties": {
+        "scope": { "type": "string", "enum": ["public"] },
+        "lastRunAtMs": { "type": "integer" },
+        "status": { "type": "string", "enum": ["OK", "DEGRADED", "ERROR"] },
+        "sourcesHealthy": { "type": "integer" },
+        "sourcesDegraded": { "type": "integer" },
+        "activeAlertCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["scope", "lastRunAtMs", "status", "sourcesHealthy", "sourcesDegraded", "activeAlertCount", "createdAt", "updatedAt"]
+    },
+    "VigilanceSyncLog": {
+      "title": "VigilanceSyncLog",
+      "description": "Journal technique d'exécution et d'erreurs des collecteurs cloud",
+      "type": "object",
+      "properties": {
+        "sourceId": { "type": "string" },
+        "level": { "type": "string", "enum": ["INFO", "WARN", "ERROR"] },
+        "message": { "type": "string" },
+        "httpStatus": { "type": "integer" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sourceId", "level", "message", "createdAt"]
+    },
+    "VigilanceReviewQueueItem": {
+      "title": "VigilanceReviewQueueItem",
+      "description": "Alerte générée ou ambiguë en attente de validation humaine",
+      "type": "object",
+      "properties": {
+        "alertId": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "category": { "type": "string" },
+        "priority": { "type": "string" },
+        "cisCodes": { "type": "array" },
+        "cip13Codes": { "type": "array" },
+        "activeIngredients": { "type": "array" },
+        "status": { "type": "string", "enum": ["PENDING_REVIEW", "APPROVED", "REJECTED", "MODIFIED"] },
+        "reason": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["alertId", "sourceId", "title", "summary", "category", "priority", "status", "reason", "createdAt", "updatedAt"]
+    },
+    "VigilanceConfiguration": {
+      "title": "VigilanceConfiguration",
+      "description": "Paramètres globaux de quotas, coûts Gemini/Firebase et disjoncteurs",
+      "type": "object",
+      "properties": {
+        "geminiDailyTokenBudget": { "type": "integer" },
+        "geminiTokensUsedToday": { "type": "integer" },
+        "circuitBreakerOpen": { "type": "boolean" },
+        "defaultBackoffMinutes": { "type": "integer" },
+        "adminAlertEmail": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["geminiDailyTokenBudget", "geminiTokensUsedToday", "circuitBreakerOpen", "defaultBackoffMinutes", "createdAt", "updatedAt"]
+    },
+    "DrugReference": {
+      "title": "DrugReference",
+      "description": "Spécialité pharmaceutique officielle compatible BDPM (CIS)",
+      "type": "object",
+      "properties": {
+        "cisCode": { "type": "string" },
+        "commercialName": { "type": "string" },
+        "activeIngredient": { "type": "string" },
+        "substanceIds": { "type": "array" },
+        "pharmaceuticalForm": { "type": "string" },
+        "administrationRoute": { "type": "string" },
+        "laboratory": { "type": "string" },
+        "commercializationStatus": { "type": "string" },
+        "ammStatus": { "type": "string" },
+        "genericGroup": { "type": "string" },
+        "noticeUrl": { "type": "string" },
+        "rcpUrl": { "type": "string" },
+        "versionTag": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cisCode", "commercialName", "activeIngredient", "pharmaceuticalForm", "administrationRoute", "isActive", "createdAt", "updatedAt"]
+    },
+    "DrugSubstance": {
+      "title": "DrugSubstance",
+      "description": "Substance active normalisée / DCI",
+      "type": "object",
+      "properties": {
+        "substanceId": { "type": "string" },
+        "dciName": { "type": "string" },
+        "synonyms": { "type": "array" },
+        "atcCode": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["substanceId", "dciName", "isActive", "createdAt", "updatedAt"]
+    },
+    "DrugPresentation": {
+      "title": "DrugPresentation",
+      "description": "Présentation officielle CIP13 / CIP7 rattachée à un code CIS",
+      "type": "object",
+      "properties": {
+        "cip13": { "type": "string" },
+        "cip7": { "type": "string" },
+        "cisCode": { "type": "string" },
+        "label": { "type": "string" },
+        "dosage": { "type": "string" },
+        "unit": { "type": "string" },
+        "commercializationStatus": { "type": "string" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cip13", "cisCode", "label", "isActive", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Liste des administrateurs autorisés"
+    },
+    "/vigilance_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/VigilanceSource" },
+      "description": "Configuration et santé des sources officielles/scientifiques"
+    },
+    "/vigilance_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/VigilanceAlert" },
+      "description": "Alertes publiques de veille médicamenteuse"
+    },
+    "/vigilance_alert_revisions/{revisionId}": {
+      "schema": { "$ref": "#/entities/VigilanceAlertRevision" },
+      "description": "Historique des révisions d'alertes"
+    },
+    "/vigilance_documents/{docId}": {
+      "schema": { "$ref": "#/entities/VigilanceDocument" },
+      "description": "Documents bruts et journaux d'analyse Gemini (Admin/Backend uniquement)"
+    },
+    "/vigilance_sync_status/{statusId}": {
+      "schema": { "$ref": "#/entities/VigilanceSyncStatus" },
+      "description": "Statut public de synchronisation"
+    },
+    "/vigilance_sync_logs/{logId}": {
+      "schema": { "$ref": "#/entities/VigilanceSyncLog" },
+      "description": "Journaux d'exécution des collecteurs (Admin/Backend uniquement)"
+    },
+    "/vigilance_review_queue/{reviewId}": {
+      "schema": { "$ref": "#/entities/VigilanceReviewQueueItem" },
+      "description": "File de validation humaine pour les analyses ambiguës (Admin uniquement)"
+    },
+    "/vigilance_configuration/{configId}": {
+      "schema": { "$ref": "#/entities/VigilanceConfiguration" },
+      "description": "Configuration technique et quotas cloud (Admin uniquement)"
+    },
+    "/drug_reference/{cisCode}": {
+      "schema": { "$ref": "#/entities/DrugReference" },
+      "description": "Référentiel des spécialités BDPM"
+    },
+    "/drug_substances/{substanceId}": {
+      "schema": { "$ref": "#/entities/DrugSubstance" },
+      "description": "Référentiel des substances actives / DCI"
+    },
+    "/drug_presentations/{cip13}": {
+      "schema": { "$ref": "#/entities/DrugPresentation" },
+      "description": "Référentiel des présentations CIP13/CIP7"
+    }
+  }
+}

@@ -56,3 +56,29 @@ val PremiumPurpleGradient = Brush.horizontalGradient(
     colors = listOf(Color(0xFF7C3AED), Color(0xFF2563EB))
 )
 
+// Semantic Vigilance Priority Tokens (Never green "safe")
+val VigilanceCriticalContainerLight = Color(0xFFFEE2E2)
+val VigilanceCriticalContentLight = Color(0xFF991B1B)
+val VigilanceCriticalContainerDark = Color(0xFF7F1D1D)
+val VigilanceCriticalContentDark = Color(0xFFFEE2E2)
+
+val VigilanceWarningContainerLight = Color(0xFFFFEDD5)
+val VigilanceWarningContentLight = Color(0xFF9A3412)
+val VigilanceWarningContainerDark = Color(0xFF7C2D12)
+val VigilanceWarningContentDark = Color(0xFFFFEDD5)
+
+val VigilanceAvailabilityContainerLight = Color(0xFFFEF3C7)
+val VigilanceAvailabilityContentLight = Color(0xFF92400E)
+val VigilanceAvailabilityContainerDark = Color(0xFF78350F)
+val VigilanceAvailabilityContentDark = Color(0xFFFEF3C7)
+
+val VigilanceInfoContainerLight = Color(0xFFDBEAFE)
+val VigilanceInfoContentLight = Color(0xFF1E40AF)
+val VigilanceInfoContainerDark = Color(0xFF1E3A8A)
+val VigilanceInfoContentDark = Color(0xFFDBEAFE)
+
+val VigilanceUnknownContainerLight = Color(0xFFE2E8F0)
+val VigilanceUnknownContentLight = Color(0xFF334155)
+val VigilanceUnknownContainerDark = Color(0xFF334155)
+val VigilanceUnknownContentDark = Color(0xFFE2E8F0)
+

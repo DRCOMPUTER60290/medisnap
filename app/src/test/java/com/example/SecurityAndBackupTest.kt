@@ -51,7 +51,7 @@ class SecurityAndBackupTest {
         val parsed = engine.parseEnvelope(serialized)
         val (decodedMeds, decodedLogs) = engine.decryptData("MonTraitement#2026!", parsed)
 
-        assertEquals(2, parsed.version)
+        assertEquals(CryptoSyncEngine.CURRENT_VERSION, parsed.version)
         assertEquals("PBKDF2WithHmacSHA256", parsed.kdf)
         assertTrue(parsed.sha256Digest.isNotBlank())
         assertEquals(1, decodedMeds.size)

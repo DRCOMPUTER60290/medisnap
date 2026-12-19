@@ -21,14 +21,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Medication
+import com.example.vigilance.model.MatchLevel
+import com.example.vigilance.model.VigilanceAlertEntity
+import com.example.vigilance.model.VigilanceAlertMatchEntity
+import com.example.vigilance.ui.PersonalMedicationVigilanceBadge
+import com.example.vigilance.ui.effectivePriorityForMatch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicationsScreen(
     medications: List<Medication>,
+    matches: List<VigilanceAlertMatchEntity> = emptyList(),
     onAddClick: () -> Unit,
     onDeleteClick: (Int) -> Unit,
-    onAddStock: (Int, Int) -> Unit
+    onAddStock: (Int, Int) -> Unit,
+    onOpenVigilanceForMedication: (Int) -> Unit = {},
+    alerts: List<VigilanceAlertEntity> = emptyList(),
+    lastSyncAtMs: Long = 0L,
+    lastSyncError: String = "",
+    onOpenVigilanceAlert: (String) -> Unit = {}
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
@@ -162,6 +173,75 @@ fun MedicationsScreen(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
+                                    }
+                                    val idParts = listOfNotNull(
+                                        med.cip13Code.takeIf { it.isNotBlank() }?.let { "CIP13 $it" },
+                                        med.cisCode.takeIf { it.isNotBlank() }?.let { "CIS $it" },
+                                        med.batchNumber.takeIf { it.isNotBlank() }?.let { "Lot $it" }
+                                    )
+                                    if (idParts.isNotEmpty()) {
+                                        Text(
+                                            text = idParts.joinToString(" • "),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+
+                            val alertsById = remember(alerts) { alerts.associateBy { it.alertId } }
+                            val pairedAlerts = remember(matches, alertsById, med.id) {
+                                matches.filter {
+                                    it.medicationId == med.id &&
+                                        (it.levelEnum == MatchLevel.CONFIRMED_MATCH ||
+                                            it.levelEnum == MatchLevel.POSSIBLE_MATCH ||
+                                            it.levelEnum == MatchLevel.INSUFFICIENT_DATA)
+                                }.mapNotNull { m -> alertsById[m.alertId]?.let { a -> a to m } }
+                                    .sortedWith(
+                                        compareByDescending<Pair<VigilanceAlertEntity, VigilanceAlertMatchEntity>> { it.second.levelEnum.rank }
+                                            .thenBy { effectivePriorityForMatch(it.first.priorityEnum, it.second.levelEnum).sortOrder }
+                                    )
+                            }
+                            val topPair = pairedAlerts.firstOrNull()
+                            val hasMedIdentifiers = med.cisCode.isNotBlank() ||
+                                med.cip13Code.isNotBlank() ||
+                                med.activeIngredient.isNotBlank()
+
+                            if (topPair != null || hasMedIdentifiers || lastSyncAtMs > 0L) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                PersonalMedicationVigilanceBadge(
+                                    topAlert = topPair?.first,
+                                    topMatch = topPair?.second,
+                                    totalAlertsForMed = pairedAlerts.size,
+                                    lastSyncAtMs = lastSyncAtMs,
+                                    lastSyncError = lastSyncError,
+                                    hasIdentifiers = hasMedIdentifiers,
+                                    onClickAlert = { alertId ->
+                                        if (alertId.isNotBlank()) onOpenVigilanceAlert(alertId)
+                                        else onOpenVigilanceForMedication(med.id)
+                                    },
+                                    tagPrefix = "med_screen_vigilance"
+                                )
+                                if (pairedAlerts.size > 1) {
+                                    TextButton(
+                                        onClick = { onOpenVigilanceForMedication(med.id) },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("Voir les ${pairedAlerts.size} alertes")
+                                    }
+                                }
+                            } else {
+                                val fallbackMatches = matches.filter {
+                                    it.medicationId == med.id &&
+                                        (it.levelEnum == MatchLevel.CONFIRMED_MATCH || it.levelEnum == MatchLevel.POSSIBLE_MATCH)
+                                }
+                                if (fallbackMatches.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    OutlinedButton(
+                                        onClick = { onOpenVigilanceForMedication(med.id) },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) {
+                                        Text("${fallbackMatches.size} alerte(s) Vigilance associée(s)")
                                     }
                                 }
                             }

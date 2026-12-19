@@ -1,0 +1,374 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'drcomputer60290@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedStringList(lst, maxItems, maxItemLen) {
+      return lst is list &&
+             lst.size() <= maxItems &&
+             (lst.size() == 0 || (lst[0] is string && lst[0].size() <= maxItemLen));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+
+    function isValidVigilanceSource(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+             data.sourceType in ['ANSM', 'PRESCRIRE', 'EMA', 'BDPM', 'HAS', 'PUBMED', 'VIDAL', 'DATAGOUV'] &&
+             data.officialUrl is string && data.officialUrl.size() >= 8 && data.officialUrl.size() <= 500 &&
+             data.enabled is bool &&
+             data.frequencyHours is int && data.frequencyHours >= 1 && data.frequencyHours <= 720 &&
+             data.status in ['HEALTHY', 'DEGRADED', 'UNAVAILABLE', 'PAUSED'] &&
+             data.consecutiveFailures is int && data.consecutiveFailures >= 0 && data.consecutiveFailures <= 10000 &&
+             (!('lastSuccessAtMs' in data) || data.lastSuccessAtMs is int) &&
+             (!('lastErrorAtMs' in data) || data.lastErrorAtMs is int) &&
+             (!('lastErrorMessage' in data) || (data.lastErrorMessage is string && data.lastErrorMessage.size() <= 500)) &&
+             (!('etag' in data) || (data.etag is string && data.etag.size() <= 200)) &&
+             (!('lastModified' in data) || (data.lastModified is string && data.lastModified.size() <= 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isStr(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function isOptList(data, key, maxItems) {
+      return !(key in data) || (data[key] is list && data[key].size() <= maxItems && (data[key].size() == 0 || data[key][0] is string));
+    }
+
+    function isValidVigilanceAlert(data) {
+      return data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+             data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 120 &&
+             data.sourceType is string && data.sourceType.size() >= 2 && data.sourceType.size() <= 40 &&
+             data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 600 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 300 &&
+             data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 4000 &&
+             data.category in [
+               'OFFICIAL_RECALL', 'STOCK_SHORTAGE', 'SUPPLY_TENSION', 'DRUG_AVOID',
+               'SAFETY_WARNING', 'DOSAGE_CHANGE', 'CONTRAINDICATION_UPDATE',
+               'PREGNANCY_WARNING', 'PHARMACOVIGILANCE_SIGNAL', 'SCIENTIFIC_PUBLICATION',
+               'RECOMMENDATION_UPDATE', 'WITHDRAWAL_SUSPENSION', 'GENERAL_INFORMATION'
+             ] &&
+             data.priority in ['CRITICAL', 'WARNING', 'AVAILABILITY', 'INFORMATION'] &&
+             data.regulatoryStatus is string && data.regulatoryStatus.size() >= 2 && data.regulatoryStatus.size() <= 80 &&
+             data.verificationStatus in ['OFFICIAL_VERIFIED', 'GEMINI_EXTRACTED_PENDING_REVIEW', 'HUMAN_REVIEWED', 'REJECTED'] &&
+             data.contentHash is string && data.contentHash.size() >= 8 && data.contentHash.size() <= 128 &&
+             data.revisionNumber is int && data.revisionNumber >= 1 && data.revisionNumber <= 1000 &&
+             data.isActive is bool &&
+             isOptList(data, 'evidenceReferences', 30) &&
+             isOptList(data, 'medicationNames', 50) &&
+             isOptList(data, 'activeIngredients', 50) &&
+             isOptList(data, 'substanceIds', 50) &&
+             isOptList(data, 'cisCodes', 50) &&
+             isOptList(data, 'cip13Codes', 50) &&
+             isOptList(data, 'strengths', 30) &&
+             isOptList(data, 'pharmaceuticalForms', 30) &&
+             isOptList(data, 'administrationRoutes', 20) &&
+             isOptList(data, 'affectedBatchNumbers', 100) &&
+             isOptList(data, 'affectedExpiryDates', 50) &&
+             isOptList(data, 'affectedPopulations', 20) &&
+             (!('reportedRisks' in data) || isStr(data.reportedRisks, 2000)) &&
+             (!('officialInstructions' in data) || isStr(data.officialInstructions, 2000)) &&
+             (!('geographicScope' in data) || isStr(data.geographicScope, 100)) &&
+             (!('reviewedBy' in data) || isStr(data.reviewedBy, 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAlertRevision(data) {
+      return data.alertId is string && isValidId(data.alertId) &&
+             data.revisionNumber is int && data.revisionNumber >= 1 &&
+             data.changeSummary is string && data.changeSummary.size() >= 1 && data.changeSummary.size() <= 1000 &&
+             data.modifiedBy is string && data.modifiedBy.size() >= 1 && data.modifiedBy.size() <= 128 &&
+             data.isActive is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVigilanceDocument(data) {
+      return data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+             data.sourceUrl is string && data.sourceUrl.size() >= 8 && data.sourceUrl.size() <= 600 &&
+             data.contentHash is string && data.contentHash.size() >= 8 && data.contentHash.size() <= 128 &&
+             data.geminiModelVersion is string && data.geminiModelVersion.size() >= 1 && data.geminiModelVersion.size() <= 100 &&
+             data.extractionStatus in ['PROCESSED', 'NEEDS_REVIEW', 'REJECTED_PROMPT_INJECTION', 'FAILED'] &&
+             (!('promptVersion' in data) || (data.promptVersion is string && data.promptVersion.size() <= 64)) &&
+             (!('rawExcerpt' in data) || (data.rawExcerpt is string && data.rawExcerpt.size() <= 8000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncStatus(data) {
+      return data.scope == 'public' &&
+             data.lastRunAtMs is int && data.lastRunAtMs >= 0 &&
+             data.status in ['OK', 'DEGRADED', 'ERROR'] &&
+             data.sourcesHealthy is int && data.sourcesHealthy >= 0 &&
+             data.sourcesDegraded is int && data.sourcesDegraded >= 0 &&
+             data.activeAlertCount is int && data.activeAlertCount >= 0 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSyncLog(data) {
+      return data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+             data.level in ['INFO', 'WARN', 'ERROR'] &&
+             data.message is string && data.message.size() >= 1 && data.message.size() <= 1000 &&
+             (!('httpStatus' in data) || data.httpStatus is int) &&
+             (!('durationMs' in data) || data.durationMs is int) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidReviewQueueItem(data) {
+      return data.alertId is string && isValidId(data.alertId) &&
+             data.sourceId is string && data.sourceId.size() >= 1 && data.sourceId.size() <= 128 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 300 &&
+             data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 4000 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 80 &&
+             data.priority in ['CRITICAL', 'WARNING', 'AVAILABILITY', 'INFORMATION'] &&
+             data.status in ['PENDING_REVIEW', 'APPROVED', 'REJECTED', 'MODIFIED'] &&
+             data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 500 &&
+             (!('cisCodes' in data) || isBoundedStringList(data.cisCodes, 50, 32)) &&
+             (!('cip13Codes' in data) || isBoundedStringList(data.cip13Codes, 50, 32)) &&
+             (!('activeIngredients' in data) || isBoundedStringList(data.activeIngredients, 50, 200)) &&
+             (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128)) &&
+             (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVigilanceConfiguration(data) {
+      return data.geminiDailyTokenBudget is int && data.geminiDailyTokenBudget >= 0 &&
+             data.geminiTokensUsedToday is int && data.geminiTokensUsedToday >= 0 &&
+             data.circuitBreakerOpen is bool &&
+             data.defaultBackoffMinutes is int && data.defaultBackoffMinutes >= 1 && data.defaultBackoffMinutes <= 1440 &&
+             (!('adminAlertEmail' in data) || (data.adminAlertEmail is string && data.adminAlertEmail.size() <= 200)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDrugReference(data) {
+      return data.cisCode is string && data.cisCode.size() >= 4 && data.cisCode.size() <= 32 &&
+             data.commercialName is string && data.commercialName.size() >= 2 && data.commercialName.size() <= 200 &&
+             data.activeIngredient is string && data.activeIngredient.size() >= 1 && data.activeIngredient.size() <= 200 &&
+             data.pharmaceuticalForm is string && data.pharmaceuticalForm.size() >= 1 && data.pharmaceuticalForm.size() <= 120 &&
+             data.administrationRoute is string && data.administrationRoute.size() >= 1 && data.administrationRoute.size() <= 120 &&
+             data.isActive is bool &&
+             (!('substanceIds' in data) || isBoundedStringList(data.substanceIds, 20, 128)) &&
+             (!('laboratory' in data) || (data.laboratory is string && data.laboratory.size() <= 200)) &&
+             (!('commercializationStatus' in data) || (data.commercializationStatus is string && data.commercializationStatus.size() <= 120)) &&
+             (!('ammStatus' in data) || (data.ammStatus is string && data.ammStatus.size() <= 120)) &&
+             (!('genericGroup' in data) || (data.genericGroup is string && data.genericGroup.size() <= 200)) &&
+             (!('noticeUrl' in data) || (data.noticeUrl is string && data.noticeUrl.size() <= 500)) &&
+             (!('rcpUrl' in data) || (data.rcpUrl is string && data.rcpUrl.size() <= 500)) &&
+             (!('versionTag' in data) || (data.versionTag is string && data.versionTag.size() <= 64)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDrugSubstance(data) {
+      return data.substanceId is string && data.substanceId.size() >= 1 && data.substanceId.size() <= 128 &&
+             data.dciName is string && data.dciName.size() >= 2 && data.dciName.size() <= 200 &&
+             data.isActive is bool &&
+             (!('synonyms' in data) || isBoundedStringList(data.synonyms, 30, 120)) &&
+             (!('atcCode' in data) || (data.atcCode is string && data.atcCode.size() <= 32)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDrugPresentation(data) {
+      return data.cip13 is string && data.cip13.size() >= 7 && data.cip13.size() <= 32 &&
+             data.cisCode is string && data.cisCode.size() >= 4 && data.cisCode.size() <= 32 &&
+             data.label is string && data.label.size() >= 2 && data.label.size() <= 300 &&
+             data.isActive is bool &&
+             (!('cip7' in data) || (data.cip7 is string && data.cip7.size() <= 16)) &&
+             (!('dosage' in data) || (data.dosage is string && data.dosage.size() <= 100)) &&
+             (!('unit' in data) || (data.unit is string && data.unit.size() <= 40)) &&
+             (!('commercializationStatus' in data) || (data.commercializationStatus is string && data.commercializationStatus.size() <= 120)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /vigilance_sources/{sourceId} {
+      allow get: if isSignedIn() && isValidId(sourceId) && (existing().enabled == true || isAdmin());
+      allow list: if isSignedIn() && (existing().enabled == true || isAdmin());
+      allow create: if isAdmin() && isValidId(sourceId) &&
+                       incoming().keys().hasAll(['name', 'sourceType', 'officialUrl', 'enabled', 'frequencyHours', 'status', 'consecutiveFailures', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'sourceType', 'officialUrl', 'enabled', 'frequencyHours', 'status', 'consecutiveFailures', 'lastSuccessAtMs', 'lastErrorAtMs', 'lastErrorMessage', 'etag', 'lastModified', 'createdAt', 'updatedAt']) &&
+                       isValidVigilanceSource(incoming());
+      allow update: if isAdmin() && isValidId(sourceId) &&
+                       isValidVigilanceSource(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().sourceType == existing().sourceType &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'officialUrl', 'enabled', 'frequencyHours', 'status', 'consecutiveFailures', 'lastSuccessAtMs', 'lastErrorAtMs', 'lastErrorMessage', 'etag', 'lastModified', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(sourceId);
+    }
+
+    match /vigilance_alerts/{alertId} {
+      allow get: if isSignedIn() && isValidId(alertId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+      allow create: if isAdmin() && isValidId(alertId) &&
+                       incoming().keys().hasAll(['sourceId', 'sourceName', 'sourceType', 'sourceUrl', 'title', 'summary', 'category', 'priority', 'regulatoryStatus', 'verificationStatus', 'contentHash', 'revisionNumber', 'isActive', 'createdAt', 'updatedAt']) &&
+                       isValidVigilanceAlert(incoming());
+      allow update: if isAdmin() && isValidId(alertId) &&
+                       isValidVigilanceAlert(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'sourceUrl', 'sourceUpdateDate', 'fetchedAt', 'title', 'originalTitle', 'summary',
+                         'evidenceReferences', 'category', 'priority', 'regulatoryStatus', 'medicationNames',
+                         'activeIngredients', 'substanceIds', 'cisCodes', 'cip13Codes', 'strengths',
+                         'pharmaceuticalForms', 'administrationRoutes', 'affectedBatchNumbers',
+                         'affectedExpiryDates', 'affectedPopulations', 'reportedRisks', 'officialInstructions',
+                         'geographicScope', 'verificationStatus', 'reviewedBy', 'reviewedAtMs', 'contentHash',
+                         'revisionNumber', 'isActive', 'therapeuticDomain', 'prescrireYear', 'prescrireStatusChange', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    match /vigilance_alert_revisions/{revisionId} {
+      allow get: if isSignedIn() && isValidId(revisionId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+      allow create: if isAdmin() && isValidId(revisionId) &&
+                       incoming().keys().hasAll(['alertId', 'revisionNumber', 'changeSummary', 'modifiedBy', 'isActive', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['alertId', 'revisionNumber', 'changeSummary', 'modifiedBy', 'isActive', 'createdAt', 'updatedAt']) &&
+                       isValidAlertRevision(incoming());
+      allow update: if isAdmin() && isValidId(revisionId) &&
+                       isValidAlertRevision(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().alertId == existing().alertId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['changeSummary', 'modifiedBy', 'isActive', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(revisionId);
+    }
+
+    match /vigilance_documents/{docId} {
+      allow get: if isAdmin() && isValidId(docId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(docId) && isValidVigilanceDocument(incoming());
+      allow update: if isAdmin() && isValidId(docId) && isValidVigilanceDocument(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(docId);
+    }
+
+    match /vigilance_sync_status/{statusId} {
+      allow get: if isSignedIn() && isValidId(statusId) && (existing().scope == 'public' || isAdmin());
+      allow list: if isSignedIn() && (existing().scope == 'public' || isAdmin());
+      allow create: if isAdmin() && isValidId(statusId) &&
+                       incoming().keys().hasAll(['scope', 'lastRunAtMs', 'status', 'sourcesHealthy', 'sourcesDegraded', 'activeAlertCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['scope', 'lastRunAtMs', 'status', 'sourcesHealthy', 'sourcesDegraded', 'activeAlertCount', 'createdAt', 'updatedAt']) &&
+                       isValidSyncStatus(incoming());
+      allow update: if isAdmin() && isValidId(statusId) &&
+                       isValidSyncStatus(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['lastRunAtMs', 'status', 'sourcesHealthy', 'sourcesDegraded', 'activeAlertCount', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(statusId);
+    }
+
+    match /vigilance_sync_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) &&
+                       incoming().keys().hasAll(['sourceId', 'level', 'message', 'createdAt']) &&
+                       incoming().keys().hasOnly(['sourceId', 'level', 'message', 'httpStatus', 'durationMs', 'createdAt']) &&
+                       isValidSyncLog(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    match /vigilance_review_queue/{reviewId} {
+      allow get: if isAdmin() && isValidId(reviewId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(reviewId) &&
+                       incoming().keys().hasAll(['alertId', 'sourceId', 'title', 'summary', 'category', 'priority', 'status', 'reason', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['alertId', 'sourceId', 'title', 'summary', 'category', 'priority', 'cisCodes', 'cip13Codes', 'activeIngredients', 'status', 'reason', 'reviewedBy', 'reviewNote', 'createdAt', 'updatedAt']) &&
+                       isValidReviewQueueItem(incoming());
+      allow update: if isAdmin() && isValidId(reviewId) &&
+                       isValidReviewQueueItem(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().alertId == existing().alertId &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'summary', 'category', 'priority', 'cisCodes', 'cip13Codes',
+                         'activeIngredients', 'status', 'reason', 'reviewedBy', 'reviewNote', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /vigilance_configuration/{configId} {
+      allow get: if isAdmin() && isValidId(configId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(configId) &&
+                       incoming().keys().hasAll(['geminiDailyTokenBudget', 'geminiTokensUsedToday', 'circuitBreakerOpen', 'defaultBackoffMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['geminiDailyTokenBudget', 'geminiTokensUsedToday', 'circuitBreakerOpen', 'defaultBackoffMinutes', 'adminAlertEmail', 'createdAt', 'updatedAt']) &&
+                       isValidVigilanceConfiguration(incoming());
+      allow update: if isAdmin() && isValidId(configId) &&
+                       isValidVigilanceConfiguration(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'geminiDailyTokenBudget', 'geminiTokensUsedToday', 'circuitBreakerOpen',
+                         'defaultBackoffMinutes', 'adminAlertEmail', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /drug_reference/{cisCode} {
+      allow get: if isSignedIn() && isValidId(cisCode) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+      allow create: if isAdmin() && isValidId(cisCode) && isValidDrugReference(incoming());
+      allow update: if isAdmin() && isValidId(cisCode) && isValidDrugReference(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(cisCode);
+    }
+
+    match /drug_substances/{substanceId} {
+      allow get: if isSignedIn() && isValidId(substanceId) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+      allow create: if isAdmin() && isValidId(substanceId) && isValidDrugSubstance(incoming());
+      allow update: if isAdmin() && isValidId(substanceId) && isValidDrugSubstance(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(substanceId);
+    }
+
+    match /drug_presentations/{cip13} {
+      allow get: if isSignedIn() && isValidId(cip13) && (existing().isActive == true || isAdmin());
+      allow list: if isSignedIn() && (existing().isActive == true || isAdmin());
+      allow create: if isAdmin() && isValidId(cip13) && isValidDrugPresentation(incoming());
+      allow update: if isAdmin() && isValidId(cip13) && isValidDrugPresentation(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(cip13);
+    }
+  }
+}
