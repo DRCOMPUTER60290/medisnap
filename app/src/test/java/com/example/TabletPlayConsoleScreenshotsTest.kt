@@ -167,7 +167,7 @@ private object TabletScreenshotFixtures {
 }
 
 @Composable
-private fun PlayConsoleScreenshotShell(
+internal fun PlayConsoleScreenshotShell(
     selectedIndex: Int,
     useTabletRail: Boolean,
     content: @Composable () -> Unit

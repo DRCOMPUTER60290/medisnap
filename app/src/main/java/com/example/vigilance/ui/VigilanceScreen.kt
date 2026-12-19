@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -48,7 +50,7 @@ import com.example.vigilance.model.VigilanceAlertMatchEntity
 import com.example.vigilance.model.VigilanceSourceType
 import com.google.firebase.auth.FirebaseUser
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun VigilanceScreen(
     summary: VigilanceDashboardSummary,
@@ -850,6 +852,7 @@ private fun StatBadge(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VigilanceAlertCard(
     alert: VigilanceAlertEntity,
@@ -937,20 +940,20 @@ private fun VigilanceAlertCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            }
 
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 PriorityBadge(
                     priority = displayPriority,
                     compact = true,
                     onClick = onExplainPriority,
                     modifier = Modifier.testTag("alert_priority_badge_${alert.alertId}")
                 )
-            }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
                 CategoryPill(category = alert.categoryEnum)
 
                 if (topMatch != null) {

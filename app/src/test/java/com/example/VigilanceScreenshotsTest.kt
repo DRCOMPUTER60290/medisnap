@@ -136,6 +136,154 @@ class VigilanceScreenshotsTest {
     }
 
     @Test
+    fun captureVigilanceHubScreenshot() {
+        val loaded = BundledVigilanceData.loadCatalogFromAssets(appContext)
+        val meds = listOf(
+            Medication(id = 1, name = "Motilium", dosage = "10 mg", form = "Comprimé", cisCode = "62441715", activeIngredient = "Dompéridone"),
+            Medication(id = 2, name = "Amoxicilline", dosage = "500 mg", form = "Gélule", cisCode = "60000002", activeIngredient = "Amoxicilline"),
+            Medication(id = 3, name = "Doliprane", dosage = "1000 mg", form = "Comprimé", cisCode = "60234100", activeIngredient = "Paracétamol")
+        )
+        val domperidone = loaded.alerts.first { it.activeIngredients.any { d -> d.contains("Domp", ignoreCase = true) } }
+        val pholcodine = loaded.alerts.first { it.priorityEnum == AlertPriority.CRITICAL }
+        val matches = listOf(
+            VigilanceAlertMatchEntity("1_${domperidone.alertId}", 1, "Motilium", domperidone.alertId, MatchLevel.CONFIRMED_MATCH.name, "CIS", "Correspondance CIS 62441715"),
+            VigilanceAlertMatchEntity("2_${pholcodine.alertId}", 2, "Amoxicilline", pholcodine.alertId, MatchLevel.POSSIBLE_MATCH.name, "DCI", "Correspondance possible à vérifier")
+        )
+
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    VigilanceScreen(
+                        summary = VigilanceDashboardSummary(
+                            trackedMedsCount = 3,
+                            matchedAlertsCount = 2,
+                            unreadAlertsCount = 2,
+                            criticalMatchedCount = 1,
+                            confirmedMedicationsCount = 1,
+                            possibleMedicationsCount = 1,
+                            matchedMedicationsCount = 2,
+                            lastSyncAtMs = 1_770_000_000_000L
+                        ),
+                        alerts = listOf(domperidone) + loaded.alerts.filter { it.alertId != domperidone.alertId }.take(6),
+                        allAlerts = loaded.alerts,
+                        matches = matches,
+                        medications = meds,
+                        filters = VigilanceFilterState(selectedTab = VigilanceTab.PRESCRIRE_AVOID),
+                        settings = VigilanceSettingsState(),
+                        currentUser = null,
+                        isAdmin = false,
+                        statusBanner = null,
+                        onUpdateFilters = {},
+                        onClearFilters = {},
+                        onRefresh = {},
+                        onToggleAutoWatch = {},
+                        onSelectFamilyProfile = {},
+                        onAlertClick = {},
+                        onMarkAlertRead = {},
+                        onDismissAlert = {},
+                        onOpenSettings = {},
+                        onOpenAdmin = {},
+                        onSignInGoogle = {},
+                        onSignOutGoogle = {},
+                        onDismissBanner = {},
+                        catalogMetadata = loaded.metadata
+                    )
+                }
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage("screenshots/vigilance/vigilance_hub.png")
+    }
+
+    @Test
+    fun captureAnsmCriticalDetailScreenshot() {
+        val loaded = BundledVigilanceData.loadCatalogFromAssets(appContext)
+        val criticalAlert = loaded.alerts.first { it.priorityEnum == AlertPriority.CRITICAL }
+        val match = VigilanceAlertMatchEntity(
+            matchKey = "1_${criticalAlert.alertId}",
+            medicationId = 1,
+            medicationName = criticalAlert.medicationNames.firstOrNull() ?: "Spécialité à vérifier",
+            alertId = criticalAlert.alertId,
+            matchLevel = MatchLevel.CONFIRMED_MATCH.name,
+            matchCriteria = "CIS",
+            matchReason = "Correspondance officielle ANSM / BDPM confirmée"
+        )
+        composeTestRule.setContent {
+            MyApplicationTheme {
+                AlertDetailScreen(
+                    alert = criticalAlert,
+                    matches = listOf(match),
+                    onBack = {},
+                    onMarkRead = {},
+                    onDismissAlert = {},
+                    onConfirmBatchNumber = { _, _ -> },
+                    relatedAlerts = loaded.alerts.filter { it.alertId != criticalAlert.alertId }.take(1),
+                    onOpenRelatedAlert = {}
+                )
+            }
+        }
+        composeTestRule.onRoot().captureRoboImage("screenshots/vigilance/ansm_critical_detail.png")
+    }
+
+    @Test
+    fun captureVigilanceDarkModeScreenshot() {
+        val loaded = BundledVigilanceData.loadCatalogFromAssets(appContext)
+        val meds = listOf(
+            Medication(id = 1, name = "Motilium", dosage = "10 mg", form = "Comprimé", cisCode = "62441715", activeIngredient = "Dompéridone")
+        )
+        val domperidone = loaded.alerts.first { it.activeIngredients.any { d -> d.contains("Domp", ignoreCase = true) } }
+        val match = VigilanceAlertMatchEntity(
+            matchKey = "1_${domperidone.alertId}",
+            medicationId = 1,
+            medicationName = "Motilium",
+            alertId = domperidone.alertId,
+            matchLevel = MatchLevel.CONFIRMED_MATCH.name,
+            matchCriteria = "CIS",
+            matchReason = "Correspondance CIS 62441715"
+        )
+        composeTestRule.setContent {
+            MyApplicationTheme(darkTheme = true, dynamicColor = false) {
+                Surface(color = MaterialTheme.colorScheme.background) {
+                    VigilanceScreen(
+                        summary = VigilanceDashboardSummary(
+                            trackedMedsCount = 3,
+                            matchedAlertsCount = 1,
+                            unreadAlertsCount = 1,
+                            confirmedMedicationsCount = 1,
+                            lastSyncAtMs = 1_770_000_000_000L
+                        ),
+                        alerts = listOf(domperidone) + loaded.alerts.filter { it.alertId != domperidone.alertId }.take(6),
+                        allAlerts = loaded.alerts,
+                        matches = listOf(match),
+                        medications = meds,
+                        filters = VigilanceFilterState(selectedTab = VigilanceTab.PRESCRIRE_AVOID),
+                        settings = VigilanceSettingsState(),
+                        currentUser = null,
+                        isAdmin = false,
+                        statusBanner = null,
+                        onUpdateFilters = {},
+                        onClearFilters = {},
+                        onRefresh = {},
+                        onToggleAutoWatch = {},
+                        onSelectFamilyProfile = {},
+                        onAlertClick = {},
+                        onMarkAlertRead = {},
+                        onDismissAlert = {},
+                        onOpenSettings = {},
+                        onOpenAdmin = {},
+                        onSignInGoogle = {},
+                        onSignOutGoogle = {},
+                        onDismissBanner = {},
+                        catalogMetadata = loaded.metadata
+                    )
+                }
+            }
+        }
+        composeTestRule.onNodeWithTag("vigilance_screen")
+            .performScrollToNode(hasTestTag("vigilance_alert_card_${domperidone.alertId}"))
+        composeTestRule.onRoot().captureRoboImage("screenshots/vigilance/vigilance_dark_mode.png")
+    }
+
+    @Test
     fun captureDashboardBadgesScreenshot() {
         val loaded = BundledVigilanceData.loadCatalogFromAssets(appContext)
         val prescrireAlert = loaded.alerts.first { it.sourceType == VigilanceSourceType.PRESCRIRE.name }
