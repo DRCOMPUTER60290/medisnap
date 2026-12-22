@@ -412,6 +412,36 @@ class MediSnapViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    suspend fun applyPrescriptionPlan(
+        additions: List<Medication>,
+        updates: List<Medication>,
+        archiveIds: List<Int>
+    ): com.example.data.repository.PrescriptionApplySummary {
+        val resolvedAdditions = additions.map { draft ->
+            vigilanceRepository.resolvePreviewForMedication(draft).resolvedMedication
+        }
+        val resolvedUpdates = updates.map { draft ->
+            vigilanceRepository.resolvePreviewForMedication(draft).resolvedMedication
+        }
+        val applySummary = repository.applyPrescriptionChanges(
+            additions = resolvedAdditions,
+            updates = resolvedUpdates,
+            archiveIds = archiveIds
+        )
+        val vigilanceSummary = runCatching {
+            vigilanceRepository.runFullSyncAndMatch(syncCloud = false)
+        }.getOrNull()
+        if (vigilanceSummary != null) {
+            val currentSettings = vigilancePrefs.current()
+            for ((alert, match) in vigilanceSummary.newlyMatchedAlerts) {
+                if (VigilanceNotificationManager.dispatchAlertNotification(getApplication(), alert, match, currentSettings)) {
+                    vigilanceRepository.markMatchAsNotified(match.matchKey)
+                }
+            }
+        }
+        return applySummary
+    }
+
     fun markTaken(log: MedicationLog) {
         viewModelScope.launch {
             repository.markLogTaken(log.id, log.medicationId)

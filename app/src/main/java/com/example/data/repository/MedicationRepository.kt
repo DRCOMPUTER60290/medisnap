@@ -158,6 +158,102 @@ class MedicationRepository(
         }
     }
 
+    suspend fun applyPrescriptionChanges(
+        additions: List<Medication>,
+        updates: List<Medication>,
+        archiveIds: List<Int>
+    ): PrescriptionApplySummary {
+        val executeApply: suspend () -> PrescriptionApplySummary = {
+            val todayEpochDay = getTodayEpochDay()
+            var addedCount = 0
+            var updatedCount = 0
+            var archivedCount = 0
+
+            additions.forEach { med ->
+                val newId = medicationDao.insertMedication(med.copy(id = 0, archived = false)).toInt()
+                syncTodayPendingLogsForMedication(med.copy(id = newId, archived = false), todayEpochDay)
+                addedCount++
+            }
+
+            updates.forEach { med ->
+                medicationDao.updateMedication(med.copy(archived = false))
+                syncTodayPendingLogsForMedication(med.copy(archived = false), todayEpochDay)
+                updatedCount++
+            }
+
+            archiveIds.forEach { medId ->
+                medicationDao.archiveMedicationById(medId)
+                medicationLogDao.deletePendingLogsForMedicationOnDay(medId, todayEpochDay)
+                archivedCount++
+            }
+
+            PrescriptionApplySummary(
+                addedCount = addedCount,
+                updatedCount = updatedCount,
+                archivedCount = archivedCount
+            )
+        }
+
+        return if (database != null) {
+            database.withTransaction { executeApply() }
+        } else {
+            executeApply()
+        }
+    }
+
+    private suspend fun syncTodayPendingLogsForMedication(medication: Medication, todayEpochDay: Long) {
+        val desiredSlots = medication.timesOfDay
+            .split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        val desiredSet = desiredSlots.toSet()
+
+        val existingLogs = medicationLogDao.getLogsForMedicationOnDay(medication.id, todayEpochDay)
+        val existingBySlot = existingLogs.associateBy { it.timeSlot }
+
+        // Remove obsolete PENDING slots while preserving TAKEN/SKIPPED historical logs
+        existingLogs.forEach { log ->
+            if (log.status == "PENDING") {
+                if (log.timeSlot !in desiredSet) {
+                    medicationLogDao.deletePendingLogById(log.id)
+                } else if (log.medicationName != medication.name || log.dosage != medication.dosage) {
+                    medicationLogDao.updateLog(
+                        log.copy(
+                            medicationName = medication.name,
+                            dosage = medication.dosage
+                        )
+                    )
+                }
+            }
+        }
+
+        val calendar = Calendar.getInstance()
+        desiredSlots.forEach { timeSlot ->
+            if (existingBySlot[timeSlot] == null) {
+                val parts = timeSlot.split(":")
+                if (parts.size == 2) {
+                    calendar.set(Calendar.HOUR_OF_DAY, parts[0].toIntOrNull()?.coerceIn(0, 23) ?: 8)
+                    calendar.set(Calendar.MINUTE, parts[1].toIntOrNull()?.coerceIn(0, 59) ?: 0)
+                    calendar.set(Calendar.SECOND, 0)
+                    calendar.set(Calendar.MILLISECOND, 0)
+
+                    medicationLogDao.insertLog(
+                        MedicationLog(
+                            medicationId = medication.id,
+                            medicationName = medication.name,
+                            dosage = medication.dosage,
+                            timeSlot = timeSlot,
+                            scheduledDateEpochDay = todayEpochDay,
+                            scheduledTimeMs = calendar.timeInMillis,
+                            status = "PENDING"
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     private fun getTodayEpochDay(): Long {
         return System.currentTimeMillis() / (1000 * 60 * 60 * 24)
     }

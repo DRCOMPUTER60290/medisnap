@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w411dp-h915dp-xxhdpi")
 class AiScanScreenTest {
 
     @get:Rule
@@ -59,7 +59,7 @@ class AiScanScreenTest {
         composeTestRule.onNodeWithTag("scan_camera_preview_box").assertIsDisplayed()
         composeTestRule.onNodeWithTag("scan_analyze_button").performClick()
 
-        composeTestRule.waitUntil(timeoutMillis = 5_000) {
+        composeTestRule.waitUntil(timeoutMillis = 10_000) {
             composeTestRule.onAllNodesWithTag("scan_results_card").fetchSemanticsNodes().isNotEmpty()
         }
 

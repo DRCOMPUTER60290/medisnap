@@ -53,10 +53,17 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Description
 import com.example.data.api.GeminiModelOption
 import com.example.data.api.GeminiScannerService
+import com.example.data.api.PrescriptionScanResult
+import com.example.data.api.PrescriptionScannerService
 import com.example.data.api.ScannedMedicationResult
 import com.example.data.model.Medication
+import com.example.data.repository.PrescriptionAction
+import com.example.data.repository.PrescriptionApplySummary
+import com.example.data.repository.PrescriptionProposal
+import com.example.data.repository.PrescriptionReconciler
 import com.example.ui.theme.PremiumBlueGradient
 import com.example.ui.theme.PremiumTealGradient
 import com.example.vigilance.matching.MedicationIdentifier
@@ -66,6 +73,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+
+enum class ScanMode(val labelFr: String) {
+    MEDICATION_BOX("Boîte / Lot"),
+    PRESCRIPTION("Ordonnance")
+}
 
 data class SampleScanPreset(
     val title: String,
@@ -140,12 +152,17 @@ fun AiScanScreen(
     onExternalPickerLaunched: () -> Unit = {},
     onEvaluatePreviewVigilance: suspend (Medication) -> List<Pair<VigilanceAlertEntity, MatchLevel>> = { emptyList() },
     onOpenVigilanceAlert: (String) -> Unit = {},
-    onAddMedicationDetailed: ((name: String, dosage: String, form: String, colorHex: String, instructions: String, times: String, stock: Int, cisCode: String, cip13Code: String, activeIngredient: String, administrationRoute: String, batchNumber: String, expiryDate: String) -> Unit)? = null
+    onAddMedicationDetailed: ((name: String, dosage: String, form: String, colorHex: String, instructions: String, times: String, stock: Int, cisCode: String, cip13Code: String, activeIngredient: String, administrationRoute: String, batchNumber: String, expiryDate: String) -> Unit)? = null,
+    existingMedications: List<Medication> = emptyList(),
+    onApplyPrescriptionPlan: (suspend (additions: List<Medication>, updates: List<Medication>, archiveIds: List<Int>) -> PrescriptionApplySummary)? = null,
+    onNavigateToDashboard: () -> Unit = {},
+    onNavigateToMedications: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
+    var scanMode by rememberSaveable { mutableStateOf(ScanMode.MEDICATION_BOX) }
     var selectedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var pendingPhotoUriStr by rememberSaveable { mutableStateOf<String?>(null) }
     var lastCapturedUriStr by rememberSaveable { mutableStateOf<String?>(null) }
@@ -154,6 +171,14 @@ fun AiScanScreen(
     var scanResult by remember { mutableStateOf<ScannedMedicationResult?>(null) }
     var showSuccessBanner by rememberSaveable { mutableStateOf(false) }
     var selectedModel by rememberSaveable { mutableStateOf(GeminiModelOption.FAST_LITE) }
+
+    // Prescription scan state
+    var prescriptionResult by remember { mutableStateOf<PrescriptionScanResult?>(null) }
+    var prescriptionProposals by remember { mutableStateOf<List<PrescriptionProposal>>(emptyList()) }
+    var prescriptionAlertsMap by remember { mutableStateOf<Map<String, List<Pair<VigilanceAlertEntity, MatchLevel>>>>(emptyMap()) }
+    var rxApplySummary by remember { mutableStateOf<PrescriptionApplySummary?>(null) }
+    var isApplyingPrescription by remember { mutableStateOf(false) }
+    var showRxConfirmDialog by remember { mutableStateOf(false) }
 
     // Editable form state after scan
     var medName by rememberSaveable { mutableStateOf("") }
@@ -217,8 +242,10 @@ fun AiScanScreen(
 
     // Automatically bring the medication details card directly into view when analysis runs or completes
     LaunchedEffect(isAnalyzing, scanResult) {
-        if (isAnalyzing || scanResult != null) {
-            listState.animateScrollToItem(index = 1, scrollOffset = 340)
+        if (scanResult != null) {
+            listState.animateScrollToItem(index = 2)
+        } else if (isAnalyzing) {
+            listState.animateScrollToItem(index = 1, scrollOffset = 220)
         }
     }
 
@@ -257,6 +284,60 @@ fun AiScanScreen(
         }
     }
 
+    // Evaluate Vigilance alerts for every extracted prescription line
+    LaunchedEffect(prescriptionProposals) {
+        if (prescriptionProposals.isEmpty()) {
+            prescriptionAlertsMap = emptyMap()
+        } else {
+            val map = mutableMapOf<String, List<Pair<VigilanceAlertEntity, MatchLevel>>>()
+            prescriptionProposals.forEach { proposal ->
+                if (proposal.action != PrescriptionAction.SUGGEST_ARCHIVE) {
+                    val item = proposal.item
+                    val draft = Medication(
+                        name = item.name.trim(),
+                        dosage = item.dosage.trim(),
+                        form = item.form.trim(),
+                        cisCode = item.cisCode.trim(),
+                        cip13Code = item.cip13Code.trim(),
+                        activeIngredient = item.activeIngredient.trim(),
+                        administrationRoute = item.administrationRoute.trim()
+                    )
+                    val found = runCatching { onEvaluatePreviewVigilance(draft) }.getOrDefault(emptyList())
+                    if (found.isNotEmpty()) {
+                        map[proposal.id] = found
+                    }
+                }
+            }
+            prescriptionAlertsMap = map
+        }
+    }
+
+    fun startPrescriptionScan(
+        bitmapOverride: Bitmap? = selectedBitmap,
+        promptHint: String = "",
+        allowDemoPreset: Boolean = false
+    ) {
+        isAnalyzing = true
+        prescriptionResult = null
+        prescriptionProposals = emptyList()
+        rxApplySummary = null
+        coroutineScope.launch {
+            val result = PrescriptionScannerService.analyzePrescriptionImage(
+                bitmap = bitmapOverride,
+                promptHint = promptHint,
+                allowDemoPreset = allowDemoPreset
+            )
+            isAnalyzing = false
+            prescriptionResult = result
+            prescriptionProposals = if (result.errorMessage == null) {
+                PrescriptionReconciler.buildProposals(result.items, existingMedications)
+            } else {
+                emptyList()
+            }
+            listState.animateScrollToItem(index = 1, scrollOffset = 300)
+        }
+    }
+
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
@@ -270,9 +351,13 @@ fun AiScanScreen(
                 }
                 if (bitmap != null) {
                     selectedBitmap = bitmap
-                    val captureHint = "Photo boîte ou ordonnance de médicament"
-                    hintText = captureHint
-                    startScan(bitmapOverride = bitmap, promptHint = captureHint)
+                    if (scanMode == ScanMode.PRESCRIPTION) {
+                        startPrescriptionScan(bitmapOverride = bitmap, promptHint = "Photo d'ordonnance médicale")
+                    } else {
+                        val captureHint = "Photo boîte ou ordonnance de médicament"
+                        hintText = captureHint
+                        startScan(bitmapOverride = bitmap, promptHint = captureHint)
+                    }
                 } else {
                     Toast.makeText(context, "Impossible de charger la photo prise.", Toast.LENGTH_SHORT).show()
                 }
@@ -331,9 +416,13 @@ fun AiScanScreen(
                 }
                 if (bitmap != null) {
                     selectedBitmap = bitmap
-                    val galleryHint = "Photo importée d'une boîte de médicament ou ordonnance"
-                    hintText = galleryHint
-                    startScan(bitmapOverride = bitmap, promptHint = galleryHint)
+                    if (scanMode == ScanMode.PRESCRIPTION) {
+                        startPrescriptionScan(bitmapOverride = bitmap, promptHint = "Ordonnance importée depuis la galerie")
+                    } else {
+                        val galleryHint = "Photo importée d'une boîte de médicament ou ordonnance"
+                        hintText = galleryHint
+                        startScan(bitmapOverride = bitmap, promptHint = galleryHint)
+                    }
                 } else {
                     Toast.makeText(context, "Erreur chargement image", Toast.LENGTH_SHORT).show()
                 }
@@ -345,9 +434,10 @@ fun AiScanScreen(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
-        contentPadding = PaddingValues(bottom = 100.dp, top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = 16.dp)
+            .testTag("scan_list"),
+        contentPadding = PaddingValues(bottom = 100.dp, top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "header") {
             Column {
@@ -396,13 +486,94 @@ fun AiScanScreen(
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "Prenez une photo de votre boîte ou ordonnance : les renseignements du médicament s’afficheront juste en dessous.",
+                    text = if (scanMode == ScanMode.PRESCRIPTION) {
+                        "Scannez une ordonnance complète pour ajouter les nouveaux médicaments et mettre à jour vos prises automatiquement."
+                    } else {
+                        "Prenez une photo de votre boîte ou basculez en mode Ordonnance pour mettre à jour tout votre traitement."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ScanMode.entries.forEach { mode ->
+                        val selected = scanMode == mode
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                if (!isAnalyzing && !isApplyingPrescription) {
+                                    scanMode = mode
+                                }
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = if (mode == ScanMode.PRESCRIPTION) {
+                                        Icons.Default.Description
+                                    } else {
+                                        Icons.Default.Medication
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            },
+                            label = { Text(mode.labelFr, fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("scan_mode_${mode.name.lowercase()}")
+                        )
+                    }
+                }
             }
         }
 
+        if (scanMode == ScanMode.PRESCRIPTION) {
+            prescriptionScanItems(
+                selectedBitmap = selectedBitmap,
+                isAnalyzing = isAnalyzing,
+                prescriptionResult = prescriptionResult,
+                proposals = prescriptionProposals,
+                previewAlertsByProposalId = prescriptionAlertsMap,
+                applySummary = rxApplySummary,
+                isApplying = isApplyingPrescription,
+                onCameraClick = { onCameraClick() },
+                onGalleryClick = {
+                    onExternalPickerLaunched()
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                onAnalyzeClick = {
+                    startPrescriptionScan(
+                        bitmapOverride = selectedBitmap,
+                        promptHint = hintText.ifBlank { "Ordonnance médicale" }
+                    )
+                },
+                onLoadDemoPrescription = {
+                    selectedBitmap = null
+                    startPrescriptionScan(bitmapOverride = null, promptHint = "demo", allowDemoPreset = true)
+                },
+                onResetResult = {
+                    prescriptionResult = null
+                    prescriptionProposals = emptyList()
+                    rxApplySummary = null
+                },
+                onUpdateProposal = { updated ->
+                    prescriptionProposals = prescriptionProposals.map {
+                        if (it.id == updated.id) updated else it
+                    }
+                },
+                onOpenVigilanceAlert = onOpenVigilanceAlert,
+                onRequestApplyConfirmation = { showRxConfirmDialog = true },
+                onNavigateToDashboard = onNavigateToDashboard,
+                onNavigateToMedications = onNavigateToMedications
+            )
+        } else {
         item(key = "scan_card") {
             Card(
                 shape = RoundedCornerShape(24.dp),
@@ -1172,5 +1343,92 @@ fun AiScanScreen(
                 }
             }
         }
+        } // end else (ScanMode.MEDICATION_BOX)
+    }
+
+    if (showRxConfirmDialog) {
+        val toAdd = prescriptionProposals.filter { it.selected && it.action == PrescriptionAction.ADD_NEW }
+        val toUpdate = prescriptionProposals.filter {
+            it.selected && (it.action == PrescriptionAction.UPDATE_EXISTING || it.action == PrescriptionAction.UNCHANGED)
+        }
+        val toArchive = prescriptionProposals.filter { it.selected && it.action == PrescriptionAction.SUGGEST_ARCHIVE }
+
+        PrescriptionApplyConfirmDialog(
+            addCount = toAdd.size,
+            updateCount = toUpdate.size,
+            archiveCount = toArchive.size,
+            onDismiss = { showRxConfirmDialog = false },
+            onConfirm = {
+                showRxConfirmDialog = false
+                isApplyingPrescription = true
+                coroutineScope.launch {
+                    val additions = toAdd.map { prop ->
+                        val item = prop.item
+                        Medication(
+                            name = item.name.trim(),
+                            dosage = item.dosage.trim(),
+                            form = item.form.trim().ifBlank { "Comprimé" },
+                            colorHex = item.colorHex.ifBlank { "#0F62FE" },
+                            instructions = item.instructions.trim(),
+                            timesOfDay = PrescriptionScannerService.normalizeTimesOfDay(item.timesOfDay),
+                            stockQuantity = item.stockQuantity.coerceAtLeast(1),
+                            cisCode = item.cisCode.trim(),
+                            cip13Code = item.cip13Code.trim(),
+                            activeIngredient = item.activeIngredient.trim(),
+                            administrationRoute = item.administrationRoute.trim()
+                        )
+                    }
+                    val updates = toUpdate.mapNotNull { prop ->
+                        val existing = prop.matchedMedication ?: return@mapNotNull null
+                        val item = prop.item
+                        val nextStock = if (prop.addStockToExisting) {
+                            existing.stockQuantity + item.stockQuantity.coerceAtLeast(0)
+                        } else {
+                            existing.stockQuantity
+                        }
+                        existing.copy(
+                            name = item.name.trim().ifBlank { existing.name },
+                            dosage = item.dosage.trim().ifBlank { existing.dosage },
+                            form = item.form.trim().ifBlank { existing.form },
+                            instructions = item.instructions.trim().ifBlank { existing.instructions },
+                            timesOfDay = PrescriptionScannerService.normalizeTimesOfDay(item.timesOfDay),
+                            stockQuantity = nextStock,
+                            cisCode = item.cisCode.trim().ifBlank { existing.cisCode },
+                            cip13Code = item.cip13Code.trim().ifBlank { existing.cip13Code },
+                            activeIngredient = item.activeIngredient.trim().ifBlank { existing.activeIngredient },
+                            administrationRoute = item.administrationRoute.trim().ifBlank { existing.administrationRoute }
+                        )
+                    }
+                    val archiveIds = toArchive.mapNotNull { it.matchedMedication?.id }
+
+                    val summary = if (onApplyPrescriptionPlan != null) {
+                        onApplyPrescriptionPlan(additions, updates, archiveIds)
+                    } else {
+                        additions.forEach { med ->
+                            onAddMedication(
+                                med.name,
+                                med.dosage,
+                                med.form,
+                                med.colorHex,
+                                med.instructions,
+                                med.timesOfDay,
+                                med.stockQuantity
+                            )
+                        }
+                        PrescriptionApplySummary(additions.size, 0, 0)
+                    }
+
+                    isApplyingPrescription = false
+                    rxApplySummary = summary
+                    prescriptionResult = null
+                    prescriptionProposals = emptyList()
+                    Toast.makeText(
+                        context,
+                        "Ordonnance appliquée : ${summary.addedCount} ajout(s), ${summary.updatedCount} maj, ${summary.archivedCount} archivé(s).",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        )
     }
 }

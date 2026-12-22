@@ -31,6 +31,9 @@ interface MedicationDao {
     @Query("UPDATE medications SET stockQuantity = stockQuantity + :amount WHERE id = :id")
     suspend fun addStock(id: Int, amount: Int)
 
+    @Query("UPDATE medications SET archived = 1 WHERE id = :id")
+    suspend fun archiveMedicationById(id: Int)
+
     @Query("DELETE FROM medications")
     suspend fun deleteAllMedications()
 }
@@ -60,6 +63,15 @@ interface MedicationLogDao {
 
     @Query("SELECT * FROM medication_logs WHERE medicationId = :medId AND scheduledDateEpochDay = :epochDay AND timeSlot = :timeSlot LIMIT 1")
     suspend fun findLog(medId: Int, epochDay: Long, timeSlot: String): MedicationLog?
+
+    @Query("SELECT * FROM medication_logs WHERE medicationId = :medId AND scheduledDateEpochDay = :epochDay")
+    suspend fun getLogsForMedicationOnDay(medId: Int, epochDay: Long): List<MedicationLog>
+
+    @Query("DELETE FROM medication_logs WHERE medicationId = :medId AND scheduledDateEpochDay = :epochDay AND status = 'PENDING'")
+    suspend fun deletePendingLogsForMedicationOnDay(medId: Int, epochDay: Long)
+
+    @Query("DELETE FROM medication_logs WHERE id = :logId AND status = 'PENDING'")
+    suspend fun deletePendingLogById(logId: Long)
 
     @Query("DELETE FROM medication_logs")
     suspend fun deleteAllLogs()

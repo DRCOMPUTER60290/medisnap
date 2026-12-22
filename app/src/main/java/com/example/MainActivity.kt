@@ -37,6 +37,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.security.BiometricAuthManager
 import com.example.security.configureAppCheck
+import com.example.ui.components.AdMobBannerFooter
+import com.example.ui.components.AdMobConfig
 import com.example.ui.components.QuickAddSheet
 import com.example.ui.screens.AdherenceReportScreen
 import com.example.ui.screens.AiScanScreen
@@ -81,6 +83,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
+        AdMobConfig.initialize(this)
         handleVigilanceDeepLink(intent)
         enableEdgeToEdge()
 
@@ -262,49 +265,55 @@ class MainActivity : FragmentActivity() {
                         Scaffold(
                             modifier = Modifier.fillMaxSize(),
                             bottomBar = {
-                                if (!isTabletLayout) {
-                                    NavigationBar(
-                                        containerColor = MaterialTheme.colorScheme.surface,
-                                        tonalElevation = 6.dp,
-                                        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars)
-                                    ) {
-                                        phoneNavItems.forEach { (route, label, icon) ->
-                                            val isSelected = currentRoute == route ||
-                                                (route == "vigilance" && currentRoute.startsWith("vigilance"))
-                                            NavigationBarItem(
-                                                selected = isSelected,
-                                                onClick = { navController.navigate(route) { launchSingleTop = true } },
-                                                icon = {
-                                                    if (route == "vigilance" && vigilanceSummary.unreadAlertsCount > 0) {
-                                                        BadgedBox(
-                                                            badge = {
-                                                                Badge {
-                                                                    Text(vigilanceSummary.unreadAlertsCount.coerceAtMost(99).toString())
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsPadding(WindowInsets.navigationBars)
+                                ) {
+                                    if (!isTabletLayout) {
+                                        NavigationBar(
+                                            containerColor = MaterialTheme.colorScheme.surface,
+                                            tonalElevation = 6.dp
+                                        ) {
+                                            phoneNavItems.forEach { (route, label, icon) ->
+                                                val isSelected = currentRoute == route ||
+                                                    (route == "vigilance" && currentRoute.startsWith("vigilance"))
+                                                NavigationBarItem(
+                                                    selected = isSelected,
+                                                    onClick = { navController.navigate(route) { launchSingleTop = true } },
+                                                    icon = {
+                                                        if (route == "vigilance" && vigilanceSummary.unreadAlertsCount > 0) {
+                                                            BadgedBox(
+                                                                badge = {
+                                                                    Badge {
+                                                                        Text(vigilanceSummary.unreadAlertsCount.coerceAtMost(99).toString())
+                                                                    }
                                                                 }
+                                                            ) {
+                                                                Icon(icon, contentDescription = label)
                                                             }
-                                                        ) {
+                                                        } else {
                                                             Icon(icon, contentDescription = label)
                                                         }
-                                                    } else {
-                                                        Icon(icon, contentDescription = label)
-                                                    }
-                                                },
-                                                label = {
-                                                    Text(
-                                                        text = label,
-                                                        fontSize = 10.sp,
-                                                        maxLines = 1,
-                                                        softWrap = false,
-                                                        overflow = TextOverflow.Ellipsis
+                                                    },
+                                                    label = {
+                                                        Text(
+                                                            text = label,
+                                                            fontSize = 10.sp,
+                                                            maxLines = 1,
+                                                            softWrap = false,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    },
+                                                    colors = NavigationBarItemDefaults.colors(
+                                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                        indicatorColor = MaterialTheme.colorScheme.primaryContainer
                                                     )
-                                                },
-                                                colors = NavigationBarItemDefaults.colors(
-                                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
                                                 )
-                                            )
+                                            }
                                         }
                                     }
+                                    AdMobBannerFooter()
                                 }
                             }
                         ) { innerPadding ->
@@ -535,6 +544,16 @@ class MainActivity : FragmentActivity() {
                                             batchNumber = batch,
                                             expiryDate = expiry
                                         )
+                                    },
+                                    existingMedications = medications,
+                                    onApplyPrescriptionPlan = { additions, updates, archiveIds ->
+                                        viewModel.applyPrescriptionPlan(additions, updates, archiveIds)
+                                    },
+                                    onNavigateToDashboard = {
+                                        navController.navigate("dashboard") { launchSingleTop = true }
+                                    },
+                                    onNavigateToMedications = {
+                                        navController.navigate("medications") { launchSingleTop = true }
                                     }
                                 )
                             }
